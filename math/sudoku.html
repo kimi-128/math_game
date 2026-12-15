@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🧩 학기말 스도쿠 (하·중·상)</title>
+<title>🧩 기적의 스도쿠 (하·중·상)</title>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {
@@ -89,6 +89,11 @@ h1 { text-align: center; font-size: 2rem; font-weight: 900; color: #e65100; marg
 .chk { display: flex; align-items: center; gap: 6px; font-size: .8rem; color: #607d8b; margin-top: 4px; }
 
 /* ---------- print ---------- */
+.pdfbar { max-width: 760px; margin: 0 auto 18px; background: #fff; border: 1.5px solid #ffcc80; border-radius: 18px; padding: 12px 16px; box-shadow: 0 4px 14px rgba(0,0,0,.05); }
+.pdfbar b { display: block; font-size: .92rem; color: #e65100; margin-bottom: 8px; text-align: center; }
+.pdfbar .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.pdfbar a { text-decoration: none; font-size: .84rem; font-weight: 800; padding: 8px 14px; border-radius: 12px; border: 1.5px solid var(--k); color: var(--k); background: #fff; }
+.pdfbar a:hover { background: var(--k); color: #fff; }
 #printArea { display: none; }
 @media print {
   @page { size: A4; margin: 12mm; }
@@ -122,9 +127,19 @@ h1 { text-align: center; font-size: 2rem; font-weight: 900; color: #e65100; marg
 <div class="back-link"><a href="index.html">← 수학 자료</a></div>
 
 <div class="wrap">
-  <h1>🧩 학기말 스도쿠</h1>
-  <div class="sub">난이도를 고르고 퍼즐을 풀어 보세요 · 난이도마다 6문제 · 학습지 인쇄도 할 수 있어요</div>
+  <h1>🧩 기적의 스도쿠</h1>
+  <div class="sub">난이도마다 6문제 · 종이 학습지로 인쇄하거나 화면에서 풀 수 있어요</div>
 
+  <div class="pdfbar">
+    <b>📄 인쇄용 PDF 학습지 (A4) · 눌러서 열고 인쇄하세요</b>
+    <div class="row">
+      <a style="--k:#2e7d32" href="sudoku/기적의스도쿠_학습지_하.pdf" target="_blank">하 · 6×6 (1쪽)</a>
+      <a style="--k:#e65100" href="sudoku/기적의스도쿠_학습지_중.pdf" target="_blank">중 · 9×9 (1쪽)</a>
+      <a style="--k:#c62828" href="sudoku/기적의스도쿠_학습지_상.pdf" target="_blank">상 · 9×9 (1쪽)</a>
+      <a style="--k:#455a64" href="sudoku/기적의스도쿠_학습지_전체.pdf" target="_blank">하·중·상 전체 (3쪽)</a>
+      <a style="--k:#6a1b9a" href="sudoku/기적의스도쿠_정답지.pdf" target="_blank">정답지 (3쪽)</a>
+    </div>
+  </div>
   <div class="levels" id="levels"></div>
   <div class="nums" id="nums"></div>
 
@@ -341,7 +356,7 @@ function table(k, arr, given, ans) {
 function sheet(k) {
   const L = LEVELS[k];
   const rule = L.n === 6 ? '가로줄, 세로줄, 굵은 선 상자(2×3)마다 1~6이 한 번씩 들어가요.' : '가로줄, 세로줄, 굵은 선 상자(3×3)마다 1~9가 한 번씩 들어가요.';
-  return `<div class="pg"><div class="ph"><div><h2>🧩 학기말 스도쿠 · ${L.label}</h2><div class="rule">${rule}</div></div>
+  return `<div class="pg"><div class="ph"><div><h2>🧩 기적의 스도쿠 · ${L.label}</h2><div class="rule">${rule}</div></div>
     <div class="who">2학년 ___반 ___번 이름 ________</div></div>
     <div class="pgrid">${DATA[k].map(([p], i) => `<div class="pp"><div class="lab">문제 ${i + 1}<span>걸린 시간 ______</span></div>${table(k, p)}</div>`).join('')}</div></div>`;
 }
