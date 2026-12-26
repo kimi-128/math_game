@@ -1,0 +1,3003 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>자리파킹 (Zari Parking)</title>
+<style>
+/* LOOK
+   This page could be: (1) a night-market parking garage with neon lines, (2) a roll of paper seat cards, (3) the classroom's own chalkboard-green wall and wooden teacher desk turned into a tiny asphalt lot.
+   It is (3): an asphalt lot (dark slate #343b44) poured in the middle of the classroom, bay lines in chalk white, lane dashes and signage in Korean road yellow, the green chalkboard (#2f6249) and desk wood (#c48d52) as the two classroom fixtures at the front, and bright toy-car bodies carrying student names on little white roof signs.
+   Ground: the page floor is cool classroom linoleum (#edf0f3); the lot's own ground is asphalt (#343b44 -> #2a3038). Everything else sits on those two. Dark mode is the same lot after lights-out. */
+
+:root{
+  --ground:#edf0f3; --card:#ffffff; --fill:#e9edf1; --fill-2:#d9e0e7;
+  --text:#14181d; --quiet:#59626e; --faint:#8b95a1;
+  --key:#1e6b49; --on-key:#ffffff; --amber:#e9a81f; --red:#cf4a3e;
+  --line:rgba(255,255,255,.86); --lane:#ffd24a;
+  --asphalt-a:#3a424c; --asphalt-b:#2a3038;
+  --chalk:#2f6249; --chalk-d:#234c39; --wood:#c48d52; --wood-d:#8b6137;
+  --stage-a:#dde3e9; --stage-b:#e9edf0;
+  --shadow:0 10px 30px rgba(10,14,20,.18);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --ground:#0f1216; --card:#191d23; --fill:#232930; --fill-2:#2f3741;
+    --text:#f1f3f6; --quiet:#a9b2bd; --faint:#76818d;
+    --key:#3ba576; --on-key:#06150e; --amber:#f0b43c; --red:#e2604f;
+    --asphalt-a:#2b323b; --asphalt-b:#1e2329;
+    --stage-a:#14181d; --stage-b:#1a1f26;
+    --shadow:0 10px 30px rgba(0,0,0,.55);
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:Pretendard,system-ui,-apple-system,sans-serif;
+  background:var(--ground); color:var(--text);
+  font-variant-numeric:tabular-nums;
+  word-break:keep-all; overflow-wrap:break-word;
+  -webkit-tap-highlight-color:transparent;
+  min-height:100dvh; overflow-x:hidden;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+button{font:inherit;color:inherit}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--key); outline-offset:2px}
+
+/* ---------- top bar ---------- */
+.topbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 14px 4px;max-width:1400px;margin:0 auto;width:100%}
+.topbar h1{font-family:Jua,Pretendard,sans-serif;font-weight:400;font-size:22px;margin:0;letter-spacing:.01em;white-space:nowrap;cursor:default;user-select:none;-webkit-user-select:none;padding:4px 2px;min-height:44px;display:flex;align-items:center}
+.top-actions{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto;align-items:center;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border:0;border-radius:14px;background:var(--fill);color:var(--text);font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap;transition:transform .12s ease-out,background .12s ease-out,opacity .12s;user-select:none;-webkit-user-select:none}
+.btn[hidden]{display:none}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.42;pointer-events:none}
+.btn.key{background:var(--key);color:var(--on-key);font-family:Jua,Pretendard,sans-serif;font-size:19px;font-weight:400;min-height:52px;padding:0 20px;border-radius:16px;box-shadow:0 4px 0 rgba(0,0,0,.16)}
+.btn.key:active{transform:translateY(2px) scale(.98);box-shadow:0 2px 0 rgba(0,0,0,.16)}
+.btn.key2{background:var(--key);color:var(--on-key)}
+.btn.tog.on{background:#b8382d;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.btn.pre-eye{font-size:18px;opacity:.95}
+.btn.pre-eye.off{opacity:.4;background:var(--fill)}
+.btn.icon{padding:0;width:44px;flex:none}
+.seg{display:inline-flex;background:var(--fill);border-radius:14px;padding:3px;gap:2px;height:44px;align-items:stretch}
+.seg button{border:0;background:transparent;min-width:44px;padding:0 11px;border-radius:11px;font-weight:700;font-size:14px;cursor:pointer;color:var(--quiet);white-space:nowrap;transition:background .12s,color .12s}
+.seg button.on{background:var(--key);color:var(--on-key)}
+
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:2px 14px 8px;max-width:1400px;margin:0 auto;width:100%}
+.controls .seg{height:40px}
+.controls .seg button{min-height:34px;font-size:13px;padding:0 10px}
+.ctl-label{font-size:13px;color:var(--quiet);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;min-width:0}
+input[type=range]{accent-color:var(--key);height:36px;width:110px;margin:0}
+.only3d{display:none !important}
+body[data-view="3d"] .only3d{display:inline-flex !important}
+.status{margin-left:auto;font-size:13px;color:var(--quiet);white-space:nowrap}
+.seat-badge{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:999px;background:var(--fill);color:var(--quiet);font-size:13px;font-weight:800;white-space:nowrap}
+.seat-badge.ok{background:rgba(30,107,73,.14);color:#1e6b49}
+.seat-badge.warn{background:rgba(233,168,31,.2);color:#8a6410}
+.seat-badge.bad{background:rgba(207,74,62,.18);color:#a83227}
+@media (prefers-color-scheme: dark){
+  .seat-badge.ok{background:rgba(59,165,118,.2);color:#7be0b0}
+  .seat-badge.warn{background:rgba(240,180,60,.18);color:#f6c665}
+  .seat-badge.bad{background:rgba(226,96,79,.22);color:#ff9c8d}
+}
+.off-hint{flex-basis:100%;margin:0;font-size:13px;color:#a83227;font-weight:700;line-height:1.45}
+@media (prefers-color-scheme: dark){ .off-hint{color:#ff9c8d} }
+.off-hint[hidden]{display:none}
+.reset-line{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--quiet);min-height:40px;cursor:pointer;white-space:nowrap}
+.reset-line input{appearance:none;-webkit-appearance:none;width:38px;height:24px;border-radius:999px;background:var(--fill-2);position:relative;cursor:pointer;margin:0;flex:none;transition:background .15s}
+.reset-line input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s ease-out}
+.reset-line input:checked{background:var(--key)}
+.reset-line input:checked::after{transform:translateX(14px)}
+
+/* ---------- stage / world ---------- */
+#stageWrap{max-width:1400px;margin:0 auto;padding:0 12px 16px;width:100%;display:flex;flex-direction:column;height:clamp(320px,calc(100vh - 172px),860px);height:clamp(320px,calc(100dvh - 172px),860px)}
+#stage{position:relative;overflow:hidden;border-radius:22px;background:linear-gradient(180deg,var(--stage-a),var(--stage-b));flex:1 1 auto;min-height:0;width:100%;perspective:1600px;perspective-origin:50% 46%;touch-action:manipulation}
+#world{position:absolute;left:50%;top:50%;transform-origin:50% 50%;transform-style:preserve-3d;will-change:transform;cursor:default}
+#world.anim{transition:transform .5s cubic-bezier(.2,.75,.2,1)}
+#world[data-view="2d"]{transform-style:flat}
+#world[data-view="2d"] .car .face{display:none}
+#world[data-view="2d"] .b3 .face:not(.f-top){display:none}
+
+.rt{display:inline-block;transform:rotate(var(--tagflip,0deg))}
+
+.lot{position:absolute;left:6px;right:6px;top:54px;bottom:6px;border-radius:22px;
+  background:radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.08),transparent 60%),linear-gradient(180deg,var(--asphalt-a),var(--asphalt-b));
+  box-shadow:inset 0 0 0 5px rgba(255,255,255,.09),inset 0 10px 30px rgba(0,0,0,.28)}
+.marks{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;transform:translateZ(.5px);transform-style:preserve-3d}
+.marks > *{position:absolute}
+.marks svg{display:block}
+.gate{position:absolute;width:46px;height:26px;line-height:26px;text-align:center;border-radius:8px;background:#ffd24a;color:#2b2410;font-weight:800;font-size:13px;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+
+.bays{position:absolute;left:0;top:0;width:100%;height:100%;transform:translateZ(1px);transform-style:preserve-3d}
+.bay{position:absolute;border-radius:9px;box-shadow:inset 0 0 0 3px var(--line);background:rgba(0,0,0,.13);cursor:pointer}
+.bay .bnum{position:absolute;left:8px;top:5px;font-size:11px;font-weight:700;color:rgba(255,255,255,.55);letter-spacing:.02em;pointer-events:none}
+.bay .lock{position:absolute;right:5px;top:4px;display:none;align-items:center;font-size:11px;font-weight:800;line-height:1.3;background:rgba(20,24,30,.62);color:#ffe08a;padding:1px 5px;border-radius:7px;pointer-events:none;white-space:nowrap}
+.bay.fixed .lock{display:inline-block}
+.bay.sel{box-shadow:inset 0 0 0 3px var(--amber),0 0 0 3px rgba(233,168,31,.5)}
+.bay.off{background:repeating-linear-gradient(135deg,rgba(8,11,15,.78) 0 9px,rgba(36,43,52,.78) 9px 18px);box-shadow:inset 0 0 0 3px rgba(255,255,255,.22)}
+.bay.pre{box-shadow:inset 0 0 0 3px rgba(255,210,74,.72)}
+.bay.pre::after{content:"";position:absolute;right:7px;top:7px;width:9px;height:9px;border-radius:50%;background:#ffd24a;box-shadow:0 0 0 2px rgba(20,24,30,.45)}
+.bay.off .bnum{color:rgba(255,255,255,.32)}
+.bay.off .offmark{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(var(--tagflip,0deg));font-size:26px;line-height:1;pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.bay.off .offlbl{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:10px;font-weight:800;color:rgba(255,255,255,.62);pointer-events:none;letter-spacing:.02em}
+body[data-offmode="1"] .bay{cursor:pointer}
+body[data-offmode="1"] .bay:not(.off){box-shadow:inset 0 0 0 3px var(--amber),0 0 0 2px rgba(233,168,31,.4)}
+.celllane{position:absolute;border-radius:6px;transform:translateZ(.5px)}
+.celllane.v{background:repeating-linear-gradient(180deg,rgba(255,210,74,.72) 0 15px,transparent 15px 30px) center/6px 84% no-repeat}
+.celllane.h{background:repeating-linear-gradient(90deg,rgba(255,210,74,.72) 0 15px,transparent 15px 30px) center/84% 6px no-repeat}
+
+.start-zone{position:absolute;border-radius:14px;background:rgba(255,255,255,.055);box-shadow:inset 0 0 0 2px rgba(255,210,74,.36);padding:5px 10px;display:flex;flex-direction:column;gap:3px;overflow:hidden;transform:translateZ(1.2px)}
+.sz-head{display:flex;align-items:center;gap:8px;height:17px;line-height:17px;flex:none}
+.sz-title{font-family:Jua,Pretendard,sans-serif;font-size:14px;color:#ffe08a;letter-spacing:.02em}
+.sz-count{font-size:12px;font-weight:700;color:rgba(255,255,255,.8)}
+.chips{display:flex;flex-wrap:wrap;gap:3px 4px;overflow:hidden;max-height:62px;align-content:flex-start}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:1px 7px 1px 5px;border-radius:999px;background:rgba(0,0,0,.34);color:#fff;font-size:12px;font-weight:600;line-height:1.35;white-space:nowrap;flex:none}
+.chip i{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
+.chip b{font-weight:600}
+.chip.pre{box-shadow:inset 0 0 0 1.5px rgba(255,210,74,.8)}
+.chip.pre::after{content:"";width:6px;height:6px;border-radius:50%;background:#ffd24a;flex:none;margin-left:1px}
+.chip.sel{box-shadow:0 0 0 2px var(--amber),0 0 10px rgba(233,168,31,.6)}
+.sz-done{font-family:Jua,Pretendard,sans-serif;font-size:17px;color:#ffe08a;margin:auto;letter-spacing:.02em}
+
+.chalk{position:absolute;border-radius:9px;background:linear-gradient(180deg,#3a7357,var(--chalk));box-shadow:0 0 0 5px var(--wood),0 0 0 7px var(--wood-d),inset 0 0 22px rgba(0,0,0,.25);transform-origin:50% 100%;transform:translateZ(3px) rotateX(var(--labtilt,0deg)) rotateZ(var(--tagflip,0deg));display:flex;align-items:center;justify-content:center;gap:12px;color:#f2f6f0;font-family:Jua,Pretendard,sans-serif;font-size:20px;letter-spacing:.06em;cursor:default;user-select:none;-webkit-user-select:none}
+.chalk small{font-size:11px;opacity:.5;font-family:Pretendard,sans-serif;letter-spacing:.02em;font-weight:500}
+
+.b3{position:absolute;transform-style:preserve-3d;transform:translateZ(1.4px)}
+.b3 .face{position:absolute;left:50%;top:50%}
+.b3 .f-top{border-radius:9px;background:linear-gradient(180deg,#d3a065,#b8814a);box-shadow:inset 0 0 0 2px rgba(255,255,255,.25),0 6px 12px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.b3 .f-front,.b3 .f-back{background:linear-gradient(180deg,#a4743f,#7f5a30)}
+.b3 .f-left,.b3 .f-right{background:linear-gradient(180deg,#96693a,#6f4e29)}
+.desk .lbl{font-family:Jua,Pretendard,sans-serif;font-size:19px;color:#4b3218;letter-spacing:.04em}
+.desk .bk{position:absolute;width:20px;height:26px;border-radius:3px}
+.desk .bk1{left:16px;background:#3f7f5f;transform:rotate(8deg)}
+.desk .bk2{right:16px;background:#c9574b;transform:rotate(-6deg)}
+
+#carLayer{position:absolute;left:0;top:0;width:100%;height:100%;transform-style:preserve-3d;pointer-events:none}
+.car{position:absolute;left:0;top:0;width:60px;height:92px;transform-style:preserve-3d;will-change:transform;pointer-events:auto;cursor:pointer}
+.car .shade{position:absolute;left:50%;top:50%;width:64px;height:96px;margin:-46px 0 0 -32px;border-radius:18px;background:rgba(0,0,0,.4);filter:blur(5px);transform:translate(2px,3px) translateZ(2px)}
+.car .top{position:absolute;left:50%;top:50%;width:60px;height:92px;margin:-46px 0 0 -30px;border-radius:16px;transform:translateZ(20px);
+  background:
+    linear-gradient(#ffe79b,#ffe79b) 6px 4px/11px 5px no-repeat,
+    linear-gradient(#ffe79b,#ffe79b) 43px 4px/11px 5px no-repeat,
+    linear-gradient(#ff5f52,#ff5f52) 6px 84px/11px 4px no-repeat,
+    linear-gradient(#ff5f52,#ff5f52) 43px 84px/11px 4px no-repeat,
+    linear-gradient(#1f2c3a,#17222e) 9px 21px/42px 15px no-repeat,
+    linear-gradient(#17222e,#1f2c3a) 10px 66px/40px 11px no-repeat,
+    linear-gradient(#1f2c3a,#1f2c3a) 3px 40px/5px 24px no-repeat,
+    linear-gradient(#1f2c3a,#1f2c3a) 52px 40px/5px 24px no-repeat,
+    linear-gradient(180deg,#ffffff42 0%,#ffffff10 18%,#00000012 82%,#00000030 100%),
+    var(--c);
+  box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.16)}
+.car.sel .top{box-shadow:0 0 0 3px var(--amber),0 0 16px 5px rgba(233,168,31,.75);animation:selpulse 1s ease-in-out infinite}
+@keyframes selpulse{50%{box-shadow:0 0 0 3px var(--amber),0 0 22px 9px rgba(233,168,31,.55)}}
+.car .face{position:absolute;left:50%;top:50%}
+.car .s-front{width:60px;height:20px;margin:-10px 0 0 -30px;transform:rotateX(90deg) translateZ(46px) translateY(10px);background:var(--c);box-shadow:inset 0 0 0 100px rgba(0,0,0,.2)}
+.car .s-front::before,.car .s-front::after{content:"";position:absolute;top:4px;width:11px;height:5px;border-radius:2px;background:#ffe9a8}
+.car .s-front::before{left:6px}.car .s-front::after{right:6px}
+.car .s-back{width:60px;height:20px;margin:-10px 0 0 -30px;transform:rotateX(-90deg) translateZ(46px) translateY(-10px);background:var(--c);box-shadow:inset 0 0 0 100px rgba(0,0,0,.3)}
+.car .s-back::before,.car .s-back::after{content:"";position:absolute;top:11px;width:11px;height:4px;border-radius:2px;background:#ff5f52}
+.car .s-back::before{left:6px}.car .s-back::after{right:6px}
+.car .s-left,.car .s-right{width:20px;height:92px;margin:-46px 0 0 -10px;background:var(--c);box-shadow:inset 0 0 0 100px rgba(0,0,0,.26)}
+.car .s-left{transform:rotateY(-90deg) translateZ(30px) translateX(10px)}
+.car .s-right{transform:rotateY(90deg) translateZ(30px) translateX(-10px)}
+.car .s-left::before,.car .s-left::after,.car .s-right::before,.car .s-right::after{content:"";position:absolute;width:9px;height:18px;background:#14181d;border-radius:3px}
+.car .s-left::before,.car .s-right::before{top:12px}
+.car .s-left::after,.car .s-right::after{top:62px}
+.car .s-left::before,.car .s-left::after{left:0}
+.car .s-right::before,.car .s-right::after{right:0}
+.car .tag{position:absolute;left:50%;top:60%;transform-origin:50% 100%;transform:translate(-50%,-100%) translateZ(21px) rotateX(var(--labtilt,0deg)) rotateZ(var(--tagflip,0deg));padding:1px 7px;border-radius:8px;background:#ffffff;color:#12161c;font-weight:800;font-size:16px;line-height:1.35;white-space:nowrap;box-shadow:0 1px 0 rgba(0,0,0,.28),0 3px 8px rgba(0,0,0,.28);letter-spacing:-.01em;pointer-events:none;display:block}
+#world[data-view="2d"] .car .tag{top:50%;transform:translate(-50%,-50%)}
+.car.moving .tag{display:none}
+#world[data-view="2d"] .car.moving{z-index:20}
+
+/* moving name tag overlay — follows the car, stays upright in 2D and billboard-standing in 3D */
+#tagLayer{position:absolute;left:0;top:0;width:100%;height:100%;transform-style:preserve-3d;pointer-events:none}
+#world[data-view="2d"] #tagLayer{z-index:25}
+.mtag{position:absolute;left:0;top:0;padding:2px 10px 3px;border-radius:9px;background:#ffffff;color:#0d1116;font-weight:900;font-size:17px;line-height:1.3;letter-spacing:-.01em;white-space:nowrap;pointer-events:none;box-shadow:0 0 0 2px rgba(13,17,22,.6),0 4px 12px rgba(0,0,0,.5)}
+#world[data-view="2d"] .mtag{transform:translate(-50%,-100%) translateY(-52px)}
+#world[data-view="3d"] .mtag{transform-origin:50% 100%;transform:translate(-50%,-100%) translateZ(30px) rotateX(var(--labtilt,0deg)) rotateZ(var(--tagflip,0deg))}
+
+/* progress banner while parking */
+/* progress banner: a bar just ABOVE the stage, so the chalkboard · desk · cars stay uncovered */
+#banner{flex:none;align-self:center;width:min(760px,100%);margin:0 0 6px;display:flex;flex-direction:column;gap:5px;padding:6px 12px 8px;border-radius:16px;background:rgba(15,20,27,.9);color:#f4f7fa;box-shadow:0 8px 22px rgba(0,0,0,.4)}
+#banner[hidden]{display:none}
+.b-top{display:flex;align-items:baseline;gap:8px;min-width:0}
+#bannerText{flex:1;min-width:0;font-family:Jua,Pretendard,sans-serif;font-size:19px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bannerCount{flex:none;font-size:14px;font-weight:800;color:#ffd24a;white-space:nowrap}
+.b-bar{height:8px;border-radius:999px;background:rgba(255,255,255,.16);overflow:hidden}
+#bannerBar{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#ffd24a,#ffeaa3)}
+.b-btns{display:flex;gap:6px;justify-content:flex-end}
+.b-btn{min-height:36px;padding:0 11px;border-radius:10px;background:rgba(255,255,255,.15);color:#fff;font-size:13px;font-weight:700}
+.b-btn:active{background:rgba(255,255,255,.28)}
+
+/* ---------- settings drawer ---------- */
+#scrim{position:fixed;inset:0;background:rgba(8,10,14,.42);z-index:40}
+#scrim[hidden]{display:none}
+#drawer{position:fixed;z-index:45;top:0;right:0;bottom:0;width:min(420px,100vw);background:var(--card);box-shadow:-14px 0 40px rgba(0,0,0,.24);display:flex;flex-direction:column;transform:translateX(106%);transition:transform .28s cubic-bezier(.2,.75,.2,1);visibility:hidden}
+#drawer.open{transform:none;visibility:visible}
+.drawer-head{display:flex;align-items:center;gap:8px;padding:10px 12px 8px 14px;flex:none}
+.tabs{display:flex;gap:4px;flex:1;min-width:0;background:var(--fill);padding:3px;border-radius:14px}
+.tab{flex:1;min-width:0;min-height:40px;border:0;border-radius:11px;background:transparent;color:var(--quiet);font-weight:700;font-size:14px;cursor:pointer}
+.tab.on{background:var(--key);color:var(--on-key)}
+.drawer-body{flex:1;overflow:auto;padding:6px 16px calc(24px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.pane h3{font-size:15px;margin:20px 0 8px}
+.pane h3 small{font-weight:500;font-size:12px;color:var(--quiet);margin-left:4px}
+details.fold{margin-top:20px}
+details.fold > summary{cursor:pointer;font-size:15px;font-weight:700;min-height:44px;display:flex;align-items:center;gap:6px;list-style:none}
+details.fold > summary::-webkit-details-marker{display:none}
+details.fold > summary::before{content:"▸";font-size:12px;color:var(--quiet);transition:transform .15s}
+details.fold[open] > summary::before{transform:rotate(90deg)}
+details.fold > summary small{font-weight:500;font-size:12px;color:var(--quiet);margin-left:4px}
+.hint{font-size:13px;color:var(--quiet);margin:8px 0;line-height:1.55}
+.quiet{color:var(--quiet);font-size:13px}
+.small{font-size:12px}
+.field{width:100%;min-height:44px;border:0;border-radius:12px;background:var(--fill);color:var(--text);font:inherit;font-size:15px;padding:10px 12px;appearance:none;-webkit-appearance:none}
+textarea.field{resize:vertical;line-height:1.55;min-height:130px;-webkit-user-select:text;user-select:text}
+.field.sel{width:auto;flex:1;min-width:104px;padding-right:30px;background-image:linear-gradient(45deg,transparent 50%,var(--quiet) 50%),linear-gradient(135deg,var(--quiet) 50%,transparent 50%);background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;cursor:pointer}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.sub{margin-top:18px}
+.numfield{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--quiet)}
+.numfield .field{width:80px;min-width:0;text-align:center}
+.stepper{display:flex;align-items:center;gap:10px;margin:8px 0}
+.st-label{flex:1;font-size:14px;font-weight:600;min-width:0}
+.stepper b{min-width:26px;text-align:center;font-size:18px}
+.switch-row{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 0;cursor:pointer}
+.switch-row input{appearance:none;-webkit-appearance:none;width:46px;height:28px;border-radius:999px;background:var(--fill-2);position:relative;flex:none;margin:0;cursor:pointer;transition:background .15s}
+.switch-row input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .15s ease-out}
+.switch-row input:checked{background:var(--key)}
+.switch-row input:checked::after{transform:translateX(18px)}
+.switch-row span{display:flex;flex-direction:column;min-width:0}
+.switch-row b{font-size:15px}
+.switch-row small{font-size:12.5px;color:var(--quiet);line-height:1.45;margin-top:2px}
+.taglist{list-style:none;margin:6px 0 0;padding:0}
+.taglist li{display:flex;align-items:center;gap:6px;min-height:44px;background:var(--fill);border-radius:12px;padding:0 0 0 12px;margin:6px 0;font-size:14px}
+.taglist li.tl-empty{background:transparent;color:var(--quiet);padding-left:2px;min-height:30px;font-size:13px}
+.tl-text{flex:1;min-width:0;overflow-wrap:anywhere}
+.tl-x{flex:none;width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:var(--quiet);font-size:16px;cursor:pointer}
+.tl-x:active{background:var(--fill-2)}
+.mini-grid{display:grid;gap:4px;margin:8px 0}
+.ge-cell,.mini-cell{min-width:0;min-height:44px;border:0;border-radius:9px;background:var(--fill);color:var(--text);font-size:11px;font-weight:700;cursor:pointer;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;line-height:1.15}
+.ge-cell.blk,.mini-cell.blk{background:#2b323b;color:#ffd24a;cursor:default}
+.ge-cell.off,.mini-cell.off{background:repeating-linear-gradient(135deg,#3a424c 0 6px,#2b323b 6px 12px);color:#ffb4a8;cursor:pointer}
+.mini-cell.off{cursor:default;font-size:13px;display:flex;align-items:center;justify-content:center}
+.mini-cell.has{background:var(--key);color:var(--on-key)}
+.mc-num{font-size:9px;opacity:.65}
+.mc-name{font-size:11px;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mc-fix{font-size:9px;color:#8a6a1a;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seatlist{margin-top:12px}
+.rline{display:flex;gap:8px;padding:5px 0;font-size:14px}
+.rlab{flex:none;width:44px;color:var(--quiet);font-weight:700;font-size:13px}
+.rseats{flex:1;min-width:0;line-height:1.75}
+.sl-item{display:inline-block;margin-right:10px;white-space:nowrap}
+.sl-item b{color:var(--quiet);font-weight:600;font-size:12px}
+
+/* ---------- secret modal ---------- */
+.modal-back{position:fixed;inset:0;z-index:55;background:rgba(8,10,14,.58);display:flex;align-items:center;justify-content:center;padding:14px}
+.modal-back[hidden]{display:none}
+.modal{background:var(--card);color:var(--text);border-radius:22px;box-shadow:var(--shadow);width:min(780px,100%);max-height:92vh;max-height:92dvh;overflow:auto;padding:14px 18px calc(18px + env(safe-area-inset-bottom))}
+.modal.modal-s{width:min(460px,100%)}
+.danger-zone{margin-top:32px;padding-top:12px;border-top:1px dashed var(--fill-2)}
+.danger-zone .btn.danger{background:var(--fill);color:#a83227;font-weight:700;font-size:13.5px;min-height:42px;padding:0 12px;border-radius:12px}
+@media (prefers-color-scheme: dark){ .danger-zone .btn.danger{color:#ff9c8d} }
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.modal-head h2{font-family:Jua,Pretendard,sans-serif;font-weight:400;font-size:22px;margin:0}
+.secret-cols{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px}
+.secret-left{flex:1 1 210px;min-width:0}
+.secret-right{flex:1.5 1 290px;min-width:0}
+.sec-sub{font-size:12px;font-weight:700;color:var(--quiet);margin:4px 0}
+.chipbtns{display:flex;flex-wrap:wrap;gap:5px;max-height:260px;overflow:auto;padding:2px}
+.chipbtn{display:inline-flex;align-items:center;gap:5px;min-height:42px;padding:0 10px;border:0;border-radius:11px;background:var(--fill);color:var(--text);font-size:14px;font-weight:600;cursor:pointer}
+.chipbtn small{font-size:11px;color:var(--quiet);font-weight:500}
+.chipbtn.has{box-shadow:inset 0 0 0 2px var(--amber)}
+.chipbtn.on{background:var(--key);color:var(--on-key)}
+.chipbtn.on small{color:var(--on-key);opacity:.85}
+
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,14px);background:#1b222b;color:#f4f6f8;font-size:14px;font-weight:600;line-height:1.45;padding:10px 16px;border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .2s ease-out,transform .2s ease-out;z-index:70;max-width:calc(100vw - 28px);text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- print sheet ---------- */
+#printSheet{display:none}
+
+@media (max-width:640px){
+  .topbar{padding:8px 10px 2px;gap:4px 8px}
+  .topbar h1{font-size:19px}
+  .top-actions{gap:6px}
+  .btn.key{min-height:48px;font-size:17px;padding:0 15px}
+  .controls{padding:2px 10px 8px;gap:6px 8px}
+  #stageWrap{padding:0 8px 12px;height:clamp(300px,62vh,560px);height:clamp(300px,62dvh,560px)}
+  .status{display:none}
+  #speedSeg{flex-wrap:wrap;height:auto}
+  #speedSeg button{min-height:34px}
+  #bannerText{font-size:17px}
+  .drawer-body{padding-left:12px;padding-right:12px}
+  .modal{padding:12px 12px calc(14px + env(safe-area-inset-bottom))}
+}
+@media (max-width:520px){ .hide-sm{display:none} }
+@media (prefers-reduced-motion: reduce){
+  #world.anim{transition:none}
+  .car.sel .top{animation:none}
+}
+
+/* ---------- A4 인쇄 설정 모달 · 미리보기 · 인쇄 ---------- */
+#printSheet{display:none}
+#a4Back .modal{width:min(1120px,100%)}
+.a4-cols{display:flex;flex-wrap:wrap;gap:14px 18px;align-items:flex-start;margin-top:8px}
+.a4-opts{flex:1 1 300px;min-width:250px}
+.a4-pvwrap{flex:1.35 1 430px;min-width:0}
+.a4-lab{display:block;font-size:13px;font-weight:700;color:var(--quiet);margin:12px 0 5px}
+.a4-lab:first-child{margin-top:2px}
+.a4-opts .field{font-size:15px}
+.a4-opts .seg{display:flex;flex-wrap:wrap;height:auto;padding:3px;gap:3px}
+.a4-opts .seg button{flex:1 1 42%;min-height:40px;height:auto;padding:4px 8px;font-size:13.5px;white-space:normal;line-height:1.25}
+.a4-toggles .switch-row{min-height:46px;padding:3px 0}
+.a4-toggles .switch-row b{font-size:14.5px}
+.a4-toggles .switch-row small{font-size:12px}
+.a4-pvbar{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:2px 0 6px;flex-wrap:wrap}
+.a4-pvbar b{font-size:13px;color:var(--quiet)}
+.a4-pvbar span{font-size:12px;color:var(--quiet)}
+#a4Preview{background:#cfd5dc;border-radius:14px;padding:10px;display:flex;justify-content:center;overflow:hidden}
+@media (prefers-color-scheme: dark){ #a4Preview{background:#262d36} }
+.a4-fit{position:relative;overflow:hidden;flex:none}
+.a4-fit > .a4{position:absolute;left:0;top:0;transform-origin:0 0;box-shadow:0 6px 22px rgba(0,0,0,.28)}
+.a4-note{margin:8px 0 0;font-size:13px;color:#a83227;font-weight:700}
+.a4-note[hidden]{display:none}
+.a4-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.a4-actions .btn{flex:1 1 auto;min-height:48px;font-size:14.5px}
+.a4-actions .btn.key2{flex:1.3 1 auto}
+@media (max-width:860px){ .a4-pvwrap{order:-1;flex-basis:100%} #a4Preview{padding:8px} .a4-actions .btn{flex-basis:100%} }
+@media print{
+  @page{size:A4 landscape;margin:0}
+  html,body{background:#fff !important;overflow:visible !important;padding:0 !important;margin:0 !important}
+  body > *:not(#printSheet){display:none !important}
+  #printSheet{display:block !important;margin:0;padding:0}
+  #printSheet .a4{box-shadow:none !important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body data-view="2d">
+
+<header class="topbar">
+  <h1 id="appTitle" title="자리파킹 (Zari Parking)">자리파킹 (Zari Parking)</h1>
+  <div class="top-actions">
+    <button type="button" id="btnStart" class="btn key">🚗 주차 시작!</button>
+    <button type="button" id="btnUndo" class="btn" disabled>↩<span class="hide-sm">&nbsp;되돌리기</span></button>
+    <button type="button" id="btnA4" class="btn" title="A4 인쇄 설정 — 미리보기 · 바로 인쇄 · 이미지 저장">🖨️ A4 인쇄</button>
+    <div class="seg" id="viewSeg" role="group" aria-label="보기 방식">
+      <button type="button" data-view="2d" class="on">2D</button>
+      <button type="button" data-view="3d">3D</button>
+    </div>
+    <button type="button" id="btnFull" class="btn icon" title="전체화면" aria-label="전체화면">⛶</button>
+    <button type="button" id="btnSettings" class="btn" title="설정" aria-label="설정">⚙<span class="hide-sm">&nbsp;설정</span></button>
+  </div>
+</header>
+
+<div class="controls">
+  <div class="seg" id="speedSeg" role="group" aria-label="주차 속도">
+    <button type="button" data-speed="slow" class="on" title="추천 — 여러 대가 줄지어 천천히(1대당 약 4~5초) 들어가요">동시에 (천천히)</button>
+    <button type="button" data-speed="one5" title="한 명씩 약 5초">1명 5초</button>
+    <button type="button" data-speed="one3" title="한 명씩 약 3초">1명 3초</button>
+    <button type="button" data-speed="instant" title="애니메이션 없이 바로 배치">즉시</button>
+  </div>
+  <button type="button" id="btnOffMode" class="btn tog" aria-pressed="false" title="켜고 주차 칸을 누르면 그 자리를 사용 안 함으로 꺼요">🚫 자리 끄기</button>
+  <button type="button" id="btnReset" class="btn" title="주차한 차만 출발 대기로 — 명단·구조·모든 조건은 그대로 유지돼요">↺ 초기화</button>
+  <button type="button" id="btnPreEye" class="btn icon pre-eye" aria-pressed="true" aria-label="지정한 자리 표시 보기/숨기기" title="지정한 자리 표시 보기/숨기기" hidden>👁</button>
+  <span id="seatBadge" class="seat-badge" role="status" aria-live="polite"></span>
+  <div class="seg only3d" id="viewpointSeg" role="group" aria-label="시점">
+    <button type="button" data-viewpoint="student" class="on">학생 시점</button>
+    <button type="button" data-viewpoint="teacher">교사 시점</button>
+  </div>
+  <label class="ctl-label only3d">각도 <input type="range" id="tilt" min="28" max="72" step="1" value="55" aria-label="3D 각도"></label>
+  <label class="reset-line"><input type="checkbox" id="soundChk"> 효과음</label>
+  <span id="status" class="status" role="status"></span>
+  <p id="offHint" class="off-hint" hidden>🚫 자리 끄기 모드 — 주차 칸을 누르면 그 자리를 끄거나(사용 안 함) 다시 켜요. 끝나면 [🚫 자리 끄기]를 다시 눌러요.</p>
+</div>
+
+<main id="stageWrap">
+  <div id="banner" hidden>
+    <div class="b-top"><span id="bannerText">🚗 주차 중</span><span id="bannerCount"></span></div>
+    <div class="b-bar"><i id="bannerBar"></i></div>
+    <div class="b-btns">
+      <button type="button" id="btnPause" class="b-btn">⏸ 일시정지</button>
+      <button type="button" id="btnSkip" class="b-btn">⏭ 즉시 완료</button>
+    </div>
+  </div>
+  <div id="stage">
+    <div id="world" data-view="2d"></div>
+  </div>
+</main>
+
+<aside id="drawer" aria-label="설정" aria-hidden="true">
+  <div class="drawer-head">
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab on" data-tab="names" role="tab">명단</button>
+      <button type="button" class="tab" data-tab="class" role="tab">교실</button>
+      <button type="button" class="tab" data-tab="cond" role="tab">조건</button>
+      <button type="button" class="tab" data-tab="result" role="tab">결과</button>
+    </div>
+    <button type="button" class="btn icon" id="drawerClose" aria-label="설정 닫기">✕</button>
+  </div>
+  <div class="drawer-body">
+    <section class="pane" data-pane="names" role="tabpanel">
+      <p class="hint">한 줄에 한 명씩 붙여넣으세요. 앞에 붙은 번호(“1. 홍길동”, “3) 홍길동”)는 자동으로 정리돼요.</p>
+      <textarea id="namesInput" class="field" rows="10" spellcheck="false" placeholder="강민준&#10;김서연&#10;…"></textarea>
+      <div class="row">
+        <button type="button" id="btnApplyNames" class="btn key2">명단 적용</button>
+        <span id="nameCount" class="quiet"></span>
+      </div>
+      <div class="sub">
+        <h3>번호만 빠르게</h3>
+        <div class="row">
+          <label class="numfield">1 ~ <input id="numN" class="field" type="number" min="1" max="64" inputmode="numeric" value="24"></label>
+          <button type="button" id="btnNumGen" class="btn">번호로 채우기</button>
+        </div>
+        <p class="hint">이름 대신 1, 2, 3 … 번호로 자리를 배치해요.</p>
+      </div>
+    </section>
+
+    <section class="pane" data-pane="class" role="tabpanel" hidden>
+      <div class="stepper">
+        <span class="st-label">열 (가로)</span>
+        <button type="button" class="btn icon" data-dim="cols" data-d="-1" aria-label="열 줄이기">−</button>
+        <b id="colsVal">6</b>
+        <button type="button" class="btn icon" data-dim="cols" data-d="1" aria-label="열 늘리기">+</button>
+      </div>
+      <div class="stepper">
+        <span class="st-label">줄 (세로)</span>
+        <button type="button" class="btn icon" data-dim="rows" data-d="-1" aria-label="줄 줄이기">−</button>
+        <b id="rowsVal">4</b>
+        <button type="button" class="btn icon" data-dim="rows" data-d="1" aria-label="줄 늘리기">+</button>
+      </div>
+      <p id="layoutInfo" class="quiet"></p>
+      <h3>배치 프리셋</h3>
+      <div class="row" id="presetRow">
+        <button type="button" class="btn" data-preset="single">1인석</button>
+        <button type="button" class="btn" data-preset="pair">짝꿍 2인</button>
+        <button type="button" class="btn" data-preset="group">모둠 4인</button>
+      </div>
+      <p class="hint">프리셋은 학생 수에 맞춰 교실 구조(열·줄·통로)를 다시 잡아요. 짝꿍은 2칸씩, 모둠은 2×2칸씩 묶고 사이에 통로를 둬요.</p>
+      <h3>칸 편집 <small class="quiet">눌러서 통로로</small></h3>
+      <div id="gridEditor" class="mini-grid"></div>
+      <p class="hint">통로가 된 칸은 주차 칸이 아니라 운전 레인이 돼요. 맨 윗줄이 칠판 쪽(앞줄)이에요. 🚫 꺼둔 자리(사용 안 함)를 누르면 다시 켜져요.</p>
+    </section>
+
+    <section class="pane" data-pane="cond" role="tabpanel" hidden>
+      <label class="switch-row"><input type="checkbox" id="chkFront"><span><b>앞자리 우선</b><small>빈 자리가 남으면 칠판 쪽 앞줄부터 채워요.</small></span></label>
+      <label class="switch-row"><input type="checkbox" id="chkRepeat"><span><b>지난 배치 기억</b><small>지난번과 같은 자리, 같은 이웃(상하좌우 짝)을 피해요.</small></span></label>
+
+      <h3>공개 고정석 <small class="quiet">화면에 🔒로 보여요</small></h3>
+      <div class="row">
+        <select id="selFixedStudent" class="field sel" aria-label="고정할 학생"></select>
+        <select id="selFixedCell" class="field sel" aria-label="고정할 자리"></select>
+        <button type="button" id="btnAddFixed" class="btn">추가</button>
+      </div>
+      <ul id="listFixed" class="taglist"></ul>
+
+      <h3>서로 자리 떨어뜨리기 <small class="quiet">늘 펼쳐져 있어요</small></h3>
+      <p class="hint">두 학생을 고르고 거리를 정한 뒤 [추가]를 누르면, 주차 시작 때 그 거리만큼 떨어뜨려 놓아요. “멀리 띄우기”는 가능한 한 더 멀리 놓아요.</p>
+      <div class="row">
+        <select id="selPairA" class="field sel" aria-label="학생 1"></select>
+        <select id="selPairB" class="field sel" aria-label="학생 2"></select>
+      </div>
+      <div class="row">
+        <select id="selPairDist" class="field sel" aria-label="떨어뜨릴 거리">
+          <option value="near">바로 옆 금지 (1칸 옆·대각선까지)</option>
+          <option value="far" selected>멀리 띄우기 (2칸 이상 · 추천)</option>
+        </select>
+        <button type="button" id="btnAddPair" class="btn key2">추가</button>
+      </div>
+      <ul id="listPairs" class="taglist"></ul>
+      <p class="hint">조건은 다음 [🚗 주차 시작!] 때 반영돼요.</p>
+    </section>
+
+    <section class="pane" data-pane="result" role="tabpanel" hidden>
+      <p id="resultSummary" class="quiet"></p>
+      <div class="row">
+        <button type="button" id="btnCopy" class="btn key2">자리표 텍스트 복사</button>
+        <button type="button" id="btnPrint" class="btn">🖨️ A4 인쇄 설정</button>
+      </div>
+      <textarea id="copyOut" class="field" rows="4" readonly hidden aria-label="자리표 텍스트"></textarea>
+      <div id="resultList" class="seatlist"></div>
+    </section>
+
+    <div class="danger-zone">
+      <p class="hint"><b>⬇ 아래 버튼은 [↺ 초기화]와 다릅니다.</b> 누르면 명단과 모든 조건이 삭제됩니다.</p>
+      <button type="button" id="btnResetAll" class="btn danger">전체 기본값으로 초기화 (명단·조건 모두 삭제)</button>
+      <p class="hint">명단·교실 구조·꺼둔 자리·고정석·떨어뜨릴 쌍·앞자리 우선·지난 배치 기억·사전 배치·주차 기록·A4 인쇄 설정을 모두 처음 상태로 돌려요. 되돌릴 수 없어요.</p>
+      <p class="hint">메인 화면의 [↺ 초기화]는 <b>자리만 비워 다시 배치할 수 있게</b> 하는 버튼이라 조건은 하나도 지우지 않아요.</p>
+    </div>
+  </div>
+</aside>
+<div id="scrim" hidden></div>
+
+<div id="secretBack" class="modal-back" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="secretTitle">
+    <div class="modal-head">
+      <h2 id="secretTitle">교사 전용 세팅</h2>
+      <button type="button" class="btn icon" id="secretClose" aria-label="닫기">✕</button>
+    </div>
+    <label class="switch-row"><input type="checkbox" id="chkSecret"><span><b>사전 배치 적용 ON</b><small>켜 두면 주차 시작 때 평소와 똑같이 순서를 섞어 연출한 뒤, 미리 찍어 둔 자리로 주차돼요. 화면과 인쇄물에는 아무 표시도 나오지 않아요.</small></span></label>
+    <p class="hint">선생님만 보는 배치표예요. 학생 이름을 누르고 → 원하는 자리 칸을 누르면 그 학생이 그 자리로 주차돼요(첫 줄에 앉히고 싶은 학생은 맨 윗줄 칸을 고르세요). 지정하지 않은 학생은 남은 자리에 무작위로 주차돼요. 학생을 고르지 않은 채 지정된 칸을 누르면 그 지정이 풀려요.</p>
+    <div class="secret-cols">
+      <div class="secret-left">
+        <div class="sec-sub">학생</div>
+        <div id="secretStudents" class="chipbtns"></div>
+      </div>
+      <div class="secret-right">
+        <div class="sec-sub">자리 (앞줄이 위)</div>
+        <div id="secretGrid" class="mini-grid"></div>
+      </div>
+    </div>
+    <ul id="secretList" class="taglist"></ul>
+    <div class="row">
+      <button type="button" id="btnSecretFill" class="btn">남은 학생도 무작위로 미리 지정</button>
+      <button type="button" id="btnSecretClear" class="btn">모두 지우기</button>
+    </div>
+    <p id="secretNote" class="quiet small"></p>
+  </div>
+</div>
+
+<div id="resetBack" class="modal-back" hidden>
+  <div class="modal modal-s" role="dialog" aria-modal="true" aria-labelledby="resetTitle">
+    <div class="modal-head">
+      <h2 id="resetTitle">전체 기본값으로 초기화</h2>
+      <button type="button" class="btn icon" id="resetClose" aria-label="닫기">✕</button>
+    </div>
+    <p class="hint"><b>명단과 모든 조건이 삭제됩니다.</b> 교실 구조(열·줄·통로), 꺼둔 자리, 고정석, 떨어뜨릴 쌍, 앞자리 우선·지난 배치 기억, 사전 배치, 주차 기록, A4 인쇄 설정까지 모두 처음 상태로 돌아가요. 되돌릴 수 없어요.</p>
+    <p class="hint">자리만 비워 다시 배치하려면 이 창을 닫고 메인 화면의 [↺ 초기화]를 누르세요. 그 버튼은 조건을 유지해요.</p>
+    <div class="row">
+      <button type="button" id="resetCancel" class="btn">취소</button>
+      <button type="button" id="resetConfirm" class="btn key2">명단·조건 모두 삭제</button>
+    </div>
+  </div>
+</div>
+
+<div id="a4Back" class="modal-back" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="a4Title">
+    <div class="modal-head">
+      <h2 id="a4Title">🖨️ A4 인쇄 설정</h2>
+      <button type="button" class="btn icon" id="a4Close" aria-label="닫기">✕</button>
+    </div>
+    <div class="a4-cols">
+      <div class="a4-opts">
+        <label class="a4-lab" for="a4TitleInput">제목</label>
+        <input id="a4TitleInput" class="field" type="text" maxlength="60" placeholder="우리 반 자리배치" autocomplete="off">
+        <div class="a4-lab">용지 방향</div>
+        <div class="seg" id="a4OrientSeg" role="group" aria-label="용지 방향">
+          <button type="button" data-a4orient="landscape">가로 (A4)</button>
+          <button type="button" data-a4orient="portrait">세로 (A4)</button>
+        </div>
+        <div class="a4-lab">보기 방향</div>
+        <div class="seg" id="a4ViewSeg" role="group" aria-label="보기 방향">
+          <button type="button" data-a4view="teacher">칠판 위 (교사·게시용)</button>
+          <button type="button" data-a4view="student">칠판 아래 (학생 시점)</button>
+        </div>
+        <div class="a4-lab">스타일</div>
+        <div class="seg" id="a4StyleSeg" role="group" aria-label="스타일">
+          <button type="button" data-a4style="clean">깔끔한 표 (이름 크게)</button>
+          <button type="button" data-a4style="parking">주차장 컬러 (자동차 그림)</button>
+        </div>
+        <div class="a4-toggles">
+          <label class="switch-row"><input type="checkbox" id="a4ShowDate"><span><b>날짜 표시</b><small>오늘 날짜를 제목 오른쪽에 넣어요.</small></span></label>
+          <label class="switch-row"><input type="checkbox" id="a4ShowNum"><span><b>번호 함께 표시</b><small>명단 순서 번호를 이름 위에 작게 (예: 1번 김민수)</small></span></label>
+          <label class="switch-row"><input type="checkbox" id="a4ShowEmpty"><span><b>꺼둔/빈 자리 표시</b><small>학생이 없는 칸·꺼둔 자리를 “빈 자리 / 사용 안 함”으로 표시해요.</small></span></label>
+        </div>
+        <label class="a4-lab" for="a4MemoInput">메모 (하단 한 줄 · 선택)</label>
+        <input id="a4MemoInput" class="field" type="text" maxlength="80" placeholder="예: 다음 자리 바꾸기: 1월 15일" autocomplete="off">
+      </div>
+      <div class="a4-pvwrap">
+        <div class="a4-pvbar"><b>실시간 A4 미리보기</b><span id="a4PvInfo"></span></div>
+        <div id="a4Preview"><div class="a4-fit" id="a4Fit"></div></div>
+        <p id="a4Note" class="a4-note" hidden>아직 자리배치 결과가 없어요 — [🚗 주차 시작!]을 누른 뒤 인쇄하면 이름이 들어가요.</p>
+      </div>
+    </div>
+    <div class="a4-actions">
+      <button type="button" id="btnA4Print" class="btn key2">🖨️ 바로 인쇄 (A4)</button>
+      <button type="button" id="btnA4Png" class="btn">🖼️ A4 이미지로 저장 (PNG)</button>
+      <button type="button" id="btnA4Html" class="btn">📄 인쇄용 HTML 저장</button>
+    </div>
+  </div>
+</div>
+
+<div id="printSheet" aria-hidden="true"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(global){
+'use strict';
+
+/* ====================== constants & state ====================== */
+/* 주차장 구조: 각 줄(row) 바로 아래에 그 줄 전용 가로 주행 차로(LANE)가 붙는다.
+   그래서 어떤 칸이든 '입구 → 오른쪽 외곽 도로 → 그 줄 차로 → 자기 칸 앞 → 칸 안으로'만 지나간다.
+   다른 줄/다른 칸 위를 지나갈 길이 아예 없다. */
+const M = { CW:100, CH:124, SIDE:88, CHALK:56, DESKZ:48, FRONT:40, LANE:66, START:104 };
+const CAR_W = 60, CAR_L = 92;
+const COLORS = ['#f2706b','#f59f4b','#f2cf4d','#7bc96f','#4fc3a1','#57b8e8','#6f8ff2','#a987f0','#e77bb8','#f08a5d','#62c6c9','#c3cf52'];
+const SAMPLE = ['강민준','김서연','김도윤','김지우','박서준','박하은','배수아','서지호','송예린','신우진','안채원','양지후','오수빈','유준서','윤하린','이도현','이서아','임하준','장유나','전민서','정시우','조은채','최지안','한예준'];
+const LS = {
+  students: 'parkingSeat.v1.students',
+  layout: 'parkingSeat.v1.layout',
+  conditions: 'parkingSeat.v1.conditions',
+  secret: 'parkingSeat.v1.secret',
+  lastResult: 'parkingSeat.v1.lastResult',
+  history: 'parkingSeat.v1.history',
+  lastParked: 'parkingSeat.v1.lastParked',
+  printOpts: 'parkingSeat.v1.printOpts'
+};
+const SPEED_MODES = ['slow', 'one5', 'one3', 'instant'];
+const SPEED_VER = 2;
+const PAIR_KIND = { near: { need: 2, label: '바로 옆 금지' }, far: { need: 3, label: '멀리 띄우기 (2칸 이상)' } };
+function pairKind(p){ return (p && p[2] && PAIR_KIND[p[2]]) ? p[2] : 'near'; }
+const PRINT_DEFAULTS = { title: '우리 반 자리배치', orient: 'landscape', view: 'teacher', style: 'clean', showDate: true, showNum: true, showEmpty: true, memo: '' };
+
+const S = {
+  students: SAMPLE.slice(),
+  cols: 6, rows: 4,
+  blocked: new Set(),
+  off: new Set(),
+  fixed: {}, pairs: [],
+  frontFirst: false, avoidRepeat: false,
+  secretOn: false, secret: {},
+  lastResult: null, history: [],
+  lastParked: null,
+  print: Object.assign({}, PRINT_DEFAULTS),
+  view: '2d', speed: 'slow', viewpoint: 'student', tilt: 55, sound: false,
+  assign: {}, unseated: [],
+  undoStack: []
+};
+
+let G = null, selKey = null, anim = null, fitScale = 1, secSel = null, curTab = 'names', waitLeft = 0, lastTick = 0, ac = null, offMode = false;
+let preSel = null, previewPre = true;
+let worldEl, stageEl, bayLayer, carLayer, tagLayer, chipWrap, waitCountEl, toastEl, drawerEl, scrimEl, secretBackEl, resetBackEl, a4BackEl;
+let bannerEl, bannerTextEl, bannerCountEl, bannerBarEl, btnPauseEl, offHintEl;
+
+/* ====================== tiny helpers ====================== */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const pad2 = n => String(n).padStart(2, '0');
+function esc(s){ return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function mk(tag, cls, css, html){ const e = document.createElement(tag); if (cls) e.className = cls; if (css) e.style.cssText = css; if (html != null) e.innerHTML = html; return e; }
+function readKey(k){ try { const s = localStorage.getItem(k); return s == null ? null : JSON.parse(s); } catch(e){ return null; } }
+function saveKey(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+function randInt(n){ if (n <= 1) return 0; try { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; } catch(e){ return Math.floor(Math.random() * n); } }
+function fyShuffle(arr){ for (let i = arr.length - 1; i > 0; i--){ const j = randInt(i + 1); const t = arr[i]; arr[i] = arr[j]; arr[j] = t; } return arr; }
+function timeHM(ts){ const d = new Date(ts); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+function fmtDate(ts){ const d = new Date(ts); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + timeHM(ts); }
+function cellRC(k){ const p = String(k).split(','); return [Number(p[0]), Number(p[1])]; }
+function seatLabel(k){ const rc = cellRC(k); return (rc[0] + 1) + '줄 ' + (rc[1] + 1) + '번'; }
+
+/* ====================== geometry ====================== */
+function computeGeo(){
+  const cols = S.cols, rows = S.rows;
+  const w = cols * M.CW + M.SIDE * 2;
+  const gridX = M.SIDE;
+  const gridY = M.CHALK + M.DESKZ + M.FRONT;
+  const gridW = cols * M.CW, gridH = rows * M.CH;
+  const rowPitch = M.CH + M.LANE;                      // 한 줄(주차칸 124 + 그 줄 차로 66)
+  const rowTop = r => gridY + r * rowPitch;           // r번째 줄 주차칸 맨 위
+  const laneY = r => rowTop(r) + M.CH + M.LANE / 2;   // r번째 줄 전용 가로 차로 중심
+  const gridBottom = gridY + rows * rowPitch;         // 맨 아래 줄 차로의 아래 끝
+  const startTop = gridBottom + 4;
+  const h = startTop + M.START;
+  return {
+    cols, rows, w, h, gridX, gridY, gridW, gridH, gridBottom, startTop, rowPitch, rowTop, laneY,
+    leftLaneX: M.SIDE / 2,
+    rightLaneX: w - M.SIDE / 2,
+    frontLaneY: M.CHALK + M.DESKZ + M.FRONT / 2
+  };
+}
+function bayXY(key){
+  const rc = cellRC(key);
+  return { x: G.gridX + rc[1] * M.CW + M.CW / 2, y: G.rowTop(rc[0]) + M.CH / 2 };
+}
+function bayBox(key){
+  const rc = cellRC(key);
+  return { x: G.gridX + rc[1] * M.CW, y: G.rowTop(rc[0]), w: M.CW, h: M.CH };
+}
+
+/* ====================== pure logic ====================== */
+function validKey(k){
+  if (typeof k !== 'string') return false;
+  const p = k.split(',');
+  if (p.length !== 2) return false;
+  const r = Number(p[0]), c = Number(p[1]);
+  return Number.isInteger(r) && Number.isInteger(c) && r >= 0 && c >= 0 && r < S.rows && c < S.cols;
+}
+function activeCells(){
+  const out = [];
+  for (let r = 0; r < S.rows; r++) for (let c = 0; c < S.cols; c++){
+    const k = r + ',' + c;
+    if (!S.blocked.has(k) && !S.off.has(k)) out.push(k);
+  }
+  return out;
+}
+function areAdjacent(k1, k2){
+  const a = cellRC(k1), b = cellRC(k2);
+  return k1 !== k2 && Math.abs(a[0] - b[0]) <= 1 && Math.abs(a[1] - b[1]) <= 1;
+}
+
+function computeAssignment(){
+  const activeSet = new Set(activeCells());
+  const roster = S.students;
+  const reserved = {};
+  const taken = new Set();
+  const take = (map) => {
+    for (const [name, key] of Object.entries(map || {})){
+      if (!roster.includes(name)) continue;
+      if (!activeSet.has(key)) continue;
+      if (taken.has(key) || taken.has(name)) continue;
+      reserved[key] = name; taken.add(key); taken.add(name);
+    }
+  };
+  if (S.secretOn) take(S.secret);
+  take(S.fixed);
+
+  let rest = roster.filter(n => !taken.has(n));
+  let free = activeCells().filter(k => !taken.has(k));
+  if (S.frontFirst && rest.length < free.length) free = free.slice(0, rest.length);
+  let unseated = [];
+  if (rest.length > free.length){ unseated = rest.slice(free.length); rest = rest.slice(0, free.length); }
+
+  const pairs = (S.pairs || []).map(p => {
+    if (!p || p.length < 2 || p[0] === p[1] || !roster.includes(p[0]) || !roster.includes(p[1])) return null;
+    const kind = pairKind(p);
+    return { a: p[0], b: p[1], kind, need: PAIR_KIND[kind].need };
+  }).filter(Boolean);
+  // '지난 배치 기억': 방금 전 배치(또는 [↺ 초기화] 바로 전에 주차되어 있던 배치)를 기준으로
+  const prevRaw = S.lastResult && S.lastResult.assign && Object.keys(S.lastResult.assign).length
+    ? S.lastResult.assign
+    : (S.lastParked && Object.keys(S.lastParked).length ? S.lastParked : null);
+  const prev = S.avoidRepeat ? prevRaw : null;
+  const maxDist = Math.max(S.rows - 1, S.cols - 1);
+  const result = Object.assign({}, reserved);
+  const clean = (asg) => ({ assign: asg, unseated, ok: true, pairViol: 0, repeatViol: 0, relaxed: 0 });
+  if (rest.length === 0) return clean(result);
+
+  if (pairs.length === 0 && !prev){
+    const ps = fyShuffle(rest.slice()), cs = fyShuffle(free.slice());
+    ps.forEach((p, i) => { result[cs[i]] = p; });
+    return clean(result);
+  }
+
+  // orthogonal neighbours (same desk-mate check uses up/down/left/right)
+  const orthCache = new Map();
+  for (const k of activeSet){
+    const rc0 = cellRC(k), out = [];
+    const dr = [-1, 1, 0, 0], dc = [0, 0, -1, 1];
+    for (let i = 0; i < 4; i++){
+      const nk = (rc0[0] + dr[i]) + ',' + (rc0[1] + dc[i]);
+      if (activeSet.has(nk)) out.push(nk);
+    }
+    orthCache.set(k, out);
+  }
+  const areAdjacentOrth = (k1, k2) => { const a = cellRC(k1), b = cellRC(k2); return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) === 1; };
+  const prevPos = {}, prevAdj = {};
+  if (prev){
+    for (const k in prev){ if (validKey(k) && roster.includes(prev[k])) prevPos[prev[k]] = k; }
+    const names = Object.keys(prevPos);
+    for (const a of names) prevAdj[a] = new Set();
+    for (let i = 0; i < names.length; i++){
+      const a = names[i];
+      for (let j = i + 1; j < names.length; j++){
+        const b = names[j];
+        if (areAdjacentOrth(prevPos[a], prevPos[b])){ prevAdj[a].add(b); prevAdj[b].add(a); }
+      }
+    }
+  }
+  const evalAsg = (asg) => {
+    let pairV = 0, pairSoft = 0, repSeat = 0, repNb = 0;
+    const pos = {};
+    for (const k in asg) pos[asg[k]] = k;
+    for (let i = 0; i < pairs.length; i++){
+      const a = pairs[i].a, b = pairs[i].b;
+      if (pos[a] && pos[b]){
+        const rc1 = cellRC(pos[a]), rc2 = cellRC(pos[b]);
+        const d = Math.max(Math.abs(rc1[0] - rc2[0]), Math.abs(rc1[1] - rc2[1])); // 체비셰프 거리(칸)
+        if (d < pairs[i].need) pairV += (pairs[i].need - d);               // 조건 위반(강)
+        const aim = Math.min(pairs[i].need + 2, Math.max(1, maxDist));      // 가능하면 더 멀리
+        if (d < aim) pairSoft += Math.min(2, aim - d);                      // 멀수록 좋다(약)
+      }
+    }
+    if (prev){
+      for (const k in asg){
+        const a = asg[k];
+        if (prevPos[a] === k) repSeat++;
+        const nb = orthCache.get(k) || [];
+        for (let i = 0; i < nb.length; i++){
+          const nk = nb[i];
+          if (nk > k && asg[nk] && prevAdj[a] && prevAdj[a].has(asg[nk])) repNb++;
+        }
+      }
+    }
+    return { w: pairV * 10 + pairSoft + repSeat * 4 + repNb * 2, pairV, repSeat, repNb };
+  };
+
+  let best = null;
+  const TRIALS = 24;
+  for (let t = 0; t < TRIALS; t++){
+    const ps = fyShuffle(rest.slice());
+    const cs = fyShuffle(free.slice()).slice(0, ps.length);
+    const asg = Object.assign({}, reserved);
+    ps.forEach((p, i) => { asg[cs[i]] = p; });
+    let ev = evalAsg(asg);
+    let it = 0;
+    while (ev.w > 0 && it < 600){
+      it++;
+      const ka = cs[randInt(cs.length)], kb = cs[randInt(cs.length)];
+      if (ka === kb) continue;
+      const tmp = asg[ka]; asg[ka] = asg[kb]; asg[kb] = tmp;
+      const nv = evalAsg(asg);
+      if (nv.w < ev.w || (nv.w === ev.w && Math.random() < 0.3)) ev = nv;
+      else { const t2 = asg[ka]; asg[ka] = asg[kb]; asg[kb] = t2; }
+    }
+    if (!best || ev.w < best.w) best = { asg, w: ev.w, ev };
+    if (ev.w === 0) break;
+  }
+  return { assign: best.asg, unseated, ok: best.ev.pairV === 0, pairViol: best.ev.pairV, repeatViol: best.ev.repSeat + best.ev.repNb, relaxed: best.ev.w };
+}
+
+function singleSpec(n){
+  let best = null;
+  for (let cols = 1; cols <= 8; cols++) for (let rows = 1; rows <= 8; rows++){
+    const seats = cols * rows;
+    if (seats < n) continue;
+    const score = (seats - n) * 100 + Math.abs(cols - 6) * 4 + Math.abs(cols - rows * 1.5) * 3 + (cols < rows ? 20 : 0);
+    if (!best || score < best.score) best = { cols, rows, score };
+  }
+  if (!best) return null;
+  return { cols: best.cols, rows: best.rows, blocked: new Set() };
+}
+function presetSpec(kind, n){
+  if (kind === 'single') return singleSpec(n);
+  const fallback = singleSpec(n);
+  const bw = 2, bh = kind === 'group' ? 2 : 1;
+  const colGap = 1, rowGap = bh > 1 ? 1 : 0;
+  let best = null;
+  for (let bcols = 1; bcols <= 4; bcols++) for (let brows = 1; brows <= 8; brows++){
+    const cols = bcols * bw + (bcols - 1) * colGap;
+    const rows = brows * bh + (brows - 1) * rowGap;
+    if (cols > 8 || rows > 8) continue;
+    const seats = bcols * bw * brows * bh;
+    if (seats < n) continue;
+    const cells = new Set();
+    for (let br = 0; br < brows; br++) for (let y = 0; y < bh; y++){
+      const r = br * (bh + rowGap) + y;
+      for (let bc = 0; bc < bcols; bc++) for (let x = 0; x < bw; x++){
+        const c = bc * (bw + colGap) + x;
+        if (r < rows && c < cols) cells.add(r + ',' + c);
+      }
+    }
+    const score = (seats - n) * 100 + Math.abs(cols - 6) * 30 + Math.abs(cols - rows * 1.4) * 10 + (cols < rows ? 60 : 0);
+    if (!best || score < best.score) best = { cols, rows, score, cells };
+  }
+  if (!best) return fallback; // 8×8 안에 블록 배치가 안 들어가면 통짜 배치로
+  const blocked = new Set();
+  for (let r = 0; r < best.rows; r++) for (let c = 0; c < best.cols; c++){ const k = r + ',' + c; if (!best.cells.has(k)) blocked.add(k); }
+  return { cols: best.cols, rows: best.rows, blocked };
+}
+
+function cleanNames(text){
+  const out = [], seen = new Map();
+  for (const raw of String(text).split(/\r?\n/)){
+    const orig = raw.trim();
+    if (!orig) continue;
+    let s = orig;
+    s = s.replace(/^[\s\[\](){}<>]*\d{1,3}\s*번?\s*[\]\)\}\.\-:、]\s*/, '');
+    s = s.replace(/^\d{1,3}\s*번\s+/, '');
+    s = s.replace(/^\d{1,3}\s+/, '');
+    s = s.replace(/\s+/g, ' ').trim();
+    if (!s) s = orig.replace(/\s+/g, ' ');
+    const cnt = (seen.get(s) || 0) + 1;
+    seen.set(s, cnt);
+    out.push(cnt === 1 ? s : (s + ' (' + cnt + ')'));
+  }
+  return out;
+}
+
+function resultTSV(){
+  const stamp = S.lastResult && S.lastResult.at ? fmtDate(S.lastResult.at) : '';
+  const lines = ['자리파킹 (Zari Parking)' + (stamp ? ' — ' + stamp : '')];
+  const head = [''];
+  for (let c = 0; c < S.cols; c++) head.push((c + 1) + '번');
+  lines.push(head.join('\t'));
+  for (let r = 0; r < S.rows; r++){
+    const row = [(r + 1) + '줄'];
+    for (let c = 0; c < S.cols; c++){
+      const k = r + ',' + c;
+      if (S.blocked.has(k)) row.push('(통로)');
+      else if (S.off.has(k)) row.push('(사용 안 함)');
+      else row.push(S.assign[k] || '');
+    }
+    lines.push(row.join('\t'));
+  }
+  return lines.join('\n');
+}
+
+/* ====================== persist ====================== */
+function saveStudents(){ saveKey(LS.students, S.students); }
+function saveLayout(){ saveKey(LS.layout, { cols: S.cols, rows: S.rows, blocked: Array.from(S.blocked), off: Array.from(S.off) }); }
+function saveConditions(){
+  saveKey(LS.conditions, {
+    fixed: S.fixed, pairs: S.pairs, frontFirst: S.frontFirst, avoidRepeat: S.avoidRepeat,
+    speed: S.speed, speedV: SPEED_VER, view: S.view, viewpoint: S.viewpoint, tilt: S.tilt, sound: S.sound
+  });
+}
+function saveSecret(){ saveKey(LS.secret, { on: S.secretOn, map: S.secret }); }
+function savePrint(){ saveKey(LS.printOpts, S.print); }
+
+function load(){
+  const st = readKey(LS.students);
+  if (Array.isArray(st)){
+    const names = st.filter(x => typeof x === 'string' && x.trim()).slice(0, 64);
+    if (names.length) S.students = names;
+  }
+  const lay = readKey(LS.layout);
+  if (lay && typeof lay === 'object' && Number.isFinite(lay.cols) && Number.isFinite(lay.rows)){
+    S.cols = clamp(Math.round(lay.cols), 1, 8);
+    S.rows = clamp(Math.round(lay.rows), 1, 8);
+    if (Array.isArray(lay.blocked)) S.blocked = new Set(lay.blocked.filter(k => validKey(k)));
+    if (Array.isArray(lay.off)) S.off = new Set(lay.off.filter(k => validKey(k) && !S.blocked.has(k)));
+  }
+  const c = readKey(LS.conditions);
+  if (c && typeof c === 'object'){
+    if (c.fixed && typeof c.fixed === 'object') S.fixed = c.fixed;
+    if (Array.isArray(c.pairs)) S.pairs = c.pairs.filter(p => Array.isArray(p) && p.length >= 2 && typeof p[0] === 'string' && typeof p[1] === 'string').map(p => [p[0], p[1], pairKind(p)]);
+    S.frontFirst = !!c.frontFirst;
+    S.avoidRepeat = !!c.avoidRepeat;
+    if (c.speedV === SPEED_VER && SPEED_MODES.indexOf(c.speed) >= 0) S.speed = c.speed;
+    else S.speed = 'slow'; // 예전 설정은 새 기본(동시에 천천히)으로
+    if (c.view === '2d' || c.view === '3d') S.view = c.view;
+    if (c.viewpoint === 'student' || c.viewpoint === 'teacher') S.viewpoint = c.viewpoint;
+    if (Number.isFinite(c.tilt)) S.tilt = clamp(Math.round(c.tilt), 28, 72);
+    S.sound = !!c.sound;
+  }
+  const sec = readKey(LS.secret);
+  if (sec && typeof sec === 'object'){
+    S.secretOn = !!sec.on;
+    if (sec.map && typeof sec.map === 'object') S.secret = sec.map;
+  }
+  const lr = readKey(LS.lastResult);
+  if (lr && typeof lr === 'object' && lr.assign && typeof lr.assign === 'object'){
+    S.lastResult = { assign: lr.assign, at: Number(lr.at) || Date.now() };
+  }
+  const hist = readKey(LS.history);
+  if (Array.isArray(hist)) S.history = hist.slice(-12);
+  const lp = readKey(LS.lastParked);
+  if (lp && typeof lp === 'object' && lp.assign && typeof lp.assign === 'object') S.lastParked = lp.assign;
+  const po = readKey(LS.printOpts);
+  if (po && typeof po === 'object'){
+    S.print = Object.assign({}, PRINT_DEFAULTS);
+    if (typeof po.title === 'string') S.print.title = po.title.slice(0, 60);
+    if (po.orient === 'portrait' || po.orient === 'landscape') S.print.orient = po.orient;
+    if (po.view === 'teacher' || po.view === 'student') S.print.view = po.view;
+    if (po.style === 'clean' || po.style === 'parking') S.print.style = po.style;
+    S.print.showDate = po.showDate !== false;
+    S.print.showNum = po.showNum !== false;
+    S.print.showEmpty = po.showEmpty !== false;
+    if (typeof po.memo === 'string') S.print.memo = po.memo.slice(0, 80);
+  }
+
+  // sanitize against current roster / grid (read-only, nothing is written back here)
+  const roster = new Set(S.students);
+  const keepMap = (m) => {
+    const out = {};
+    for (const [n, k] of Object.entries(m || {})) if (roster.has(n) && validKey(k) && !S.blocked.has(k) && !S.off.has(k)) out[n] = k;
+    return out;
+  };
+  S.fixed = keepMap(S.fixed);
+  S.secret = keepMap(S.secret);
+  S.pairs = S.pairs.filter(p => roster.has(p[0]) && roster.has(p[1]) && p[0] !== p[1]);
+  if (S.lastParked){
+    const lp2 = {};
+    for (const [k, n] of Object.entries(S.lastParked)) if (validKey(k) && roster.has(n)) lp2[k] = n;
+    S.lastParked = lp2;
+  }
+  const asg = {};
+  if (S.lastResult){
+    for (const [k, n] of Object.entries(S.lastResult.assign)){
+      if (validKey(k) && !S.blocked.has(k) && !S.off.has(k) && roster.has(n)) asg[k] = n;
+    }
+    S.lastResult.assign = asg;
+  }
+  S.assign = Object.assign({}, asg);
+}
+
+/* ====================== toast & sound ====================== */
+let toastTimer = 0;
+function toast(msg){
+  if (!toastEl) return;
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+}
+function getAC(){
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  if (!ac){ try { ac = new AC(); } catch(e){ ac = null; } }
+  if (ac && ac.state === 'suspended'){ try { ac.resume(); } catch(e){} }
+  return ac;
+}
+function beep(freq, dur, type, gain, when){
+  if (!S.sound) return;
+  const ctx = getAC();
+  if (!ctx) return;
+  try {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type || 'sine';
+    o.frequency.value = freq;
+    const t = ctx.currentTime + (when || 0);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain || 0.04, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(t); o.stop(t + dur + 0.04);
+  } catch(e){}
+}
+function sound(kind){
+  if (!S.sound) return;
+  if (kind === 'start'){ beep(520, 0.07, 'triangle', 0.05, 0); beep(780, 0.09, 'triangle', 0.05, 0.09); }
+  else if (kind === 'tick'){ beep(880, 0.05, 'sine', 0.03); }
+  else if (kind === 'swap'){ beep(660, 0.05, 'sine', 0.035); beep(880, 0.06, 'sine', 0.035, 0.07); }
+  else if (kind === 'done'){ beep(523, 0.09, 'triangle', 0.05, 0); beep(659, 0.09, 'triangle', 0.05, 0.1); beep(784, 0.16, 'triangle', 0.05, 0.2); }
+}
+function tickSound(){
+  if (!S.sound) return;
+  const now = performance.now();
+  if (now - lastTick < 70) return;
+  lastTick = now;
+  beep(620 + Math.random() * 380, 0.05, 'sine', 0.022);
+}
+
+/* ====================== DOM builders ====================== */
+function laneV(x, y1, y2){
+  return mk('div', '', 'left:' + (x - 3) + 'px;top:' + y1 + 'px;width:6px;height:' + (y2 - y1) + 'px;border-radius:3px;opacity:.82;background:repeating-linear-gradient(180deg,#ffd24a 0 15px,transparent 15px 30px)');
+}
+function laneH(y, x1, x2){
+  return mk('div', '', 'left:' + x1 + 'px;top:' + (y - 3) + 'px;width:' + (x2 - x1) + 'px;height:6px;border-radius:3px;opacity:.82;background:repeating-linear-gradient(90deg,#ffd24a 0 15px,transparent 15px 30px)');
+}
+function arrow(x, y, deg){
+  return mk('div', '', 'left:' + (x - 11) + 'px;top:' + (y - 14) + 'px;width:22px;height:28px;opacity:.5;transform:rotate(' + deg + 'deg)',
+    '<svg viewBox="0 0 24 28" width="22" height="28"><path d="M12 1 L23 13 H16.5 V27 H7.5 V13 H1 Z" fill="#fff"/></svg>');
+}
+function box3d(cls, w, h, d, x, y, faces){
+  const el = mk('div', 'b3 ' + cls, 'left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px');
+  el.innerHTML =
+    '<div class="face f-top" style="width:' + w + 'px;height:' + h + 'px;margin-left:' + (-w / 2) + 'px;margin-top:' + (-h / 2) + 'px;transform:translateZ(' + d + 'px)">' + ((faces && faces.top) || '') + '</div>' +
+    '<div class="face f-front" style="width:' + w + 'px;height:' + d + 'px;margin-left:' + (-w / 2) + 'px;margin-top:' + (-d / 2) + 'px;transform:rotateX(90deg) translateZ(' + (h / 2) + 'px) translateY(' + (d / 2) + 'px)"></div>' +
+    '<div class="face f-back" style="width:' + w + 'px;height:' + d + 'px;margin-left:' + (-w / 2) + 'px;margin-top:' + (-d / 2) + 'px;transform:rotateX(-90deg) translateZ(' + (h / 2) + 'px) translateY(' + (-d / 2) + 'px)"></div>' +
+    '<div class="face f-left" style="width:' + d + 'px;height:' + h + 'px;margin-left:' + (-d / 2) + 'px;margin-top:' + (-h / 2) + 'px;transform:rotateY(-90deg) translateZ(' + (w / 2) + 'px) translateX(' + (d / 2) + 'px)"></div>' +
+    '<div class="face f-right" style="width:' + d + 'px;height:' + h + 'px;margin-left:' + (-d / 2) + 'px;margin-top:' + (-h / 2) + 'px;transform:rotateY(90deg) translateZ(' + (w / 2) + 'px) translateX(' + (-d / 2) + 'px)"></div>';
+  return el;
+}
+function laneOrientation(r, c){
+  const h = S.blocked.has(r + ',' + (c - 1)) || S.blocked.has(r + ',' + (c + 1));
+  const v = S.blocked.has((r - 1) + ',' + c) || S.blocked.has((r + 1) + ',' + c);
+  if (h && !v) return 'h';
+  return 'v';
+}
+
+function buildWorld(){
+  worldEl.innerHTML = '';
+  worldEl.style.width = G.w + 'px';
+  worldEl.style.height = G.h + 'px';
+
+  worldEl.appendChild(mk('div', 'lot'));
+
+  const marks = mk('div', 'marks');
+  const lastLaneY = G.laneY(S.rows - 1);
+  marks.appendChild(laneV(G.leftLaneX, G.frontLaneY, lastLaneY));
+  marks.appendChild(laneV(G.rightLaneX, G.frontLaneY, G.h - 10));
+  marks.appendChild(laneH(G.frontLaneY, G.leftLaneX, G.rightLaneX));
+  const span = G.rightLaneX - G.leftLaneX;
+  marks.appendChild(arrow(G.leftLaneX + span * 0.32, G.frontLaneY, -90));
+  marks.appendChild(arrow(G.leftLaneX + span * 0.68, G.frontLaneY, -90));
+  marks.appendChild(arrow(G.rightLaneX, G.frontLaneY + (G.gridBottom - G.frontLaneY) * 0.26, 0));
+  marks.appendChild(arrow(G.rightLaneX, G.frontLaneY + (G.gridBottom - G.frontLaneY) * 0.62, 0));
+  marks.appendChild(arrow(G.rightLaneX, G.h - 78, 0));
+  marks.appendChild(arrow(G.leftLaneX, G.frontLaneY + (G.gridBottom - G.frontLaneY) * 0.35, 180));
+  marks.appendChild(arrow(G.leftLaneX, G.frontLaneY + (G.gridBottom - G.frontLaneY) * 0.75, 180));
+  // 줄마다 그 줄 전용 가로 차로 (주차칸 바로 아래에 붙어 있음)
+  for (let r = 0; r < S.rows; r++){
+    const ly = G.laneY(r);
+    marks.appendChild(laneH(ly, G.leftLaneX, G.rightLaneX));
+    marks.appendChild(arrow(G.leftLaneX + span * 0.24, ly, -90));
+    marks.appendChild(arrow(G.leftLaneX + span * 0.58, ly, -90));
+  }
+  marks.appendChild(mk('div', 'gate rt', 'left:' + (G.rightLaneX - 23) + 'px;top:' + (G.h - 42) + 'px', '입구'));
+  worldEl.appendChild(marks);
+
+  bayLayer = mk('div', 'bays');
+  for (let r = 0; r < S.rows; r++) for (let c = 0; c < S.cols; c++){
+    const k = r + ',' + c;
+    const x = G.gridX + c * M.CW, y = G.rowTop(r);
+    if (S.blocked.has(k)){
+      bayLayer.appendChild(mk('div', 'celllane ' + laneOrientation(r, c), 'left:' + (x + 2) + 'px;top:' + (y + 2) + 'px;width:' + (M.CW - 4) + 'px;height:' + (M.CH - 4) + 'px'));
+    } else if (S.off.has(k)){
+      const bay = mk('div', 'bay off', 'left:' + x + 'px;top:' + y + 'px;width:' + M.CW + 'px;height:' + M.CH + 'px',
+        '<span class="bnum rt">' + (r + 1) + '-' + (c + 1) + '</span><span class="offmark">🚫</span><span class="offlbl rt">사용 안 함</span>');
+      bay.dataset.key = k;
+      bayLayer.appendChild(bay);
+    } else {
+      const bay = mk('div', 'bay', 'left:' + x + 'px;top:' + y + 'px;width:' + M.CW + 'px;height:' + M.CH + 'px',
+        '<span class="bnum rt">' + (r + 1) + '-' + (c + 1) + '</span><span class="lock rt"></span>');
+      bay.dataset.key = k;
+      bayLayer.appendChild(bay);
+    }
+  }
+  worldEl.appendChild(bayLayer);
+
+  const sz = mk('div', 'start-zone', 'left:12px;right:' + (M.SIDE + 6) + 'px;top:' + (G.startTop + 4) + 'px;height:' + (M.START - 12) + 'px');
+  sz.innerHTML = '<div class="sz-head"><span class="sz-title rt">출발 대기 구역</span><span class="sz-count rt" id="waitCount"></span></div><div class="chips" id="chips"></div>';
+  worldEl.appendChild(sz);
+  chipWrap = $('#chips', sz);
+  waitCountEl = $('#waitCount', sz);
+
+  const cw = Math.min(420, G.w - 36);
+  worldEl.appendChild(mk('div', 'chalk', 'left:' + ((G.w - cw) / 2) + 'px;top:3px;width:' + cw + 'px;height:53px', '<span>칠판</span><small>x² + y² = r²</small>'));
+
+  const dw = Math.min(220, Math.max(60, G.w - 170));
+  worldEl.appendChild(box3d('desk', dw, 40, 34, (G.w - dw) / 2, M.CHALK + 2, { top: '<span class="lbl rt">교탁</span><i class="bk bk1"></i><i class="bk bk2"></i>' }));
+
+  carLayer = mk('div', '', 'left:0;top:0;width:100%;height:100%;transform-style:preserve-3d;pointer-events:none');
+  carLayer.id = 'carLayer';
+  worldEl.appendChild(carLayer);
+
+  tagLayer = mk('div', '', '');
+  tagLayer.id = 'tagLayer';
+  worldEl.appendChild(tagLayer);
+}
+
+function makeCar(name){
+  const i = Math.max(0, S.students.indexOf(name));
+  const el = mk('div', 'car', '--c:' + COLORS[i % COLORS.length],
+    '<div class="shade"></div><div class="face s-front"></div><div class="face s-back"></div><div class="face s-left"></div><div class="face s-right"></div><div class="top"></div><div class="tag"></div>');
+  el.dataset.name = name;
+  el.querySelector('.tag').textContent = name;
+  return el;
+}
+function setCarPos(el, x, y, rot, z){
+  el.style.transform = 'translate3d(' + (x - CAR_W / 2).toFixed(2) + 'px,' + (y - CAR_L / 2).toFixed(2) + 'px,' + Number(z || 0).toFixed(1) + 'px) rotateZ(' + Number(rot || 0).toFixed(1) + 'deg)';
+}
+
+/* ====================== render ====================== */
+function updateBayMarks(){
+  if (!bayLayer) return;
+  const byCell = {};
+  for (const [name, key] of Object.entries(S.fixed)){
+    if (S.students.includes(name)) byCell[key] = name;
+  }
+  bayLayer.querySelectorAll('.bay').forEach(b => {
+    if (b.classList.contains('off')){ b.classList.remove('fixed'); return; }
+    const k = b.dataset.key;
+    const nm = byCell[k];
+    b.classList.toggle('fixed', !!nm);
+    const lock = b.querySelector('.lock');
+    if (!lock) return;
+    if (nm){ lock.textContent = '🔒 고정'; lock.title = '고정석: ' + nm; }
+    else { lock.textContent = ''; lock.removeAttribute('title'); }
+  });
+}
+
+function applySelection(){
+  if (!carLayer) return;
+  carLayer.querySelectorAll('.car').forEach(c => {
+    const k = c.dataset.key;
+    const on = !!k && k === selKey;
+    c.classList.toggle('sel', on);
+    if (!S.running && k && validKey(k) && S.assign[k] === c.dataset.name){
+      const xy = bayXY(k);
+      setCarPos(c, xy.x, xy.y, 0, (on && S.view === '3d') ? 14 : 0);
+    }
+  });
+  if (bayLayer){
+    bayLayer.querySelectorAll('.bay.sel').forEach(b => b.classList.remove('sel'));
+    if (selKey){
+      const b = bayLayer.querySelector('.bay[data-key="' + selKey + '"]');
+      if (b) b.classList.add('sel');
+    }
+  }
+}
+
+function placeAllCarsInstant(){
+  if (!carLayer) return;
+  carLayer.innerHTML = '';
+  for (const [key, name] of Object.entries(S.assign)){
+    if (!validKey(key) || S.blocked.has(key) || S.off.has(key)) continue;
+    const xy = bayXY(key);
+    const el = makeCar(name);
+    el.dataset.key = key;
+    setCarPos(el, xy.x, xy.y, 0, 0);
+    carLayer.appendChild(el);
+  }
+  applySelection();
+}
+
+function renderChips(list){
+  if (!chipWrap) return;
+  const parked = new Set(Object.values(S.assign));
+  const waiting = list ? list.slice() : S.students.filter(n => !parked.has(n));
+  chipWrap.innerHTML = '';
+  waitLeft = waiting.length;
+  if (waitLeft === 0){
+    chipWrap.innerHTML = '<div class="sz-done rt">모두 주차 완료! 🅿️</div>';
+    if (waitCountEl) waitCountEl.textContent = '';
+    return;
+  }
+  if (waitCountEl) waitCountEl.textContent = waitLeft + '대';
+  for (const n of waiting){
+    const i = Math.max(0, S.students.indexOf(n));
+    const chip = mk('span', 'chip', '', '<i style="background:' + COLORS[i % COLORS.length] + '"></i><b class="rt"></b>');
+    chip.querySelector('b').textContent = n;
+    chip.dataset.name = n;
+    chipWrap.appendChild(chip);
+  }
+}
+function removeChip(name){
+  if (!chipWrap) return;
+  for (const c of Array.from(chipWrap.children)){
+    if (c.dataset && c.dataset.name === name){ c.remove(); waitLeft--; break; }
+  }
+  if (waitCountEl) waitCountEl.textContent = waitLeft > 0 ? (waitLeft + '대') : '';
+  if (waitLeft <= 0 && chipWrap.children.length === 0){
+    chipWrap.innerHTML = '<div class="sz-done rt">주차 중… 🚗</div>';
+  }
+}
+
+function applyView(){
+  if (!G || !worldEl) return;
+  const v3 = S.view === '3d';
+  const yaw = (v3 && S.viewpoint === 'teacher') ? 180 : 0;
+  worldEl.dataset.view = S.view;
+  worldEl.style.setProperty('--tagflip', yaw === 180 ? '180deg' : '0deg');
+  worldEl.style.setProperty('--labtilt', v3 ? ((yaw === 180 ? 1 : -1) * S.tilt) + 'deg' : '0deg');
+  const r = stageEl.getBoundingClientRect();
+  const availW = Math.max(120, r.width - 10), availH = Math.max(120, r.height - 10);
+  let s;
+  if (v3){
+    const tr = S.tilt * Math.PI / 180;
+    const projH = G.h * Math.cos(tr) * 1.08 + 150;
+    s = Math.min(availW / (G.w * 1.1), availH / projH);
+  } else {
+    s = Math.min(availW / G.w, availH / G.h);
+  }
+  s = Math.max(0.15, s);
+  fitScale = s;
+  const yShift = v3 ? (yaw === 180 ? -14 * s : 24 * s) : 0;
+  worldEl.style.transform = 'translate(-50%,-50%) translateY(' + yShift.toFixed(1) + 'px) scale(' + s.toFixed(4) + ') rotateX(' + (v3 ? S.tilt : 0) + 'deg) rotateZ(' + yaw + 'deg)';
+}
+
+function statusText(){
+  if (S.running) return '주차 중…';
+  const n = Object.keys(S.assign).length;
+  if (n === 0) return '아직 주차 전 · [🚗 주차 시작!]을 눌러요';
+  const t = S.lastResult && S.lastResult.at ? timeHM(S.lastResult.at) : '';
+  let s = n + '대 주차 완료' + (t ? ' · ' + t : '');
+  if (S.unseated.length) s += ' · 미배치 ' + S.unseated.length + '명';
+  return s;
+}
+
+function updateSeatBadge(){
+  const el = $('#seatBadge');
+  if (!el) return;
+  const active = activeCells().length, n = S.students.length;
+  el.classList.remove('ok', 'warn', 'bad');
+  let txt;
+  if (active < n){ el.classList.add('bad'); txt = '자리 ' + active + ' / ' + n + '명 · ' + (n - active) + '칸 부족'; }
+  else if (active > n){ el.classList.add('warn'); txt = '자리 ' + active + ' / ' + n + '명 · ' + (active - n) + '칸 여유'; }
+  else { el.classList.add('ok'); txt = '자리 ' + active + ' / ' + n + '명 · 딱 맞음'; }
+  el.textContent = txt;
+  el.title = '사용 가능한 자리 ' + active + '칸 / 학생 ' + n + '명';
+}
+
+function updateUI(){
+  if (!worldEl) return;
+  document.body.dataset.view = S.view;
+  const sb = $('#btnStart'), ub = $('#btnUndo');
+  if (sb){ sb.disabled = S.running; sb.textContent = S.running ? '🚗 주차 중…' : '🚗 주차 시작!'; }
+  if (ub) ub.disabled = S.running || S.undoStack.length === 0;
+  $$('#viewSeg button').forEach(b => b.classList.toggle('on', b.dataset.view === S.view));
+  $$('#speedSeg button').forEach(b => b.classList.toggle('on', b.dataset.speed === S.speed));
+  $$('#viewpointSeg button').forEach(b => b.classList.toggle('on', b.dataset.viewpoint === S.viewpoint));
+  const tl = $('#tilt'); if (tl) tl.value = S.tilt;
+  const sc = $('#soundChk'); if (sc) sc.checked = S.sound;
+  const ob = $('#btnOffMode');
+  if (ob){ ob.classList.toggle('on', offMode); ob.setAttribute('aria-pressed', offMode ? 'true' : 'false'); ob.disabled = S.running; }
+  updateSeatBadge();
+  updatePreMarks();
+  const st = $('#status'); if (st) st.textContent = statusText();
+  const fb = $('#btnFull'); if (fb) fb.textContent = document.fullscreenElement ? '⤡' : '⛶';
+}
+
+function setOffMode(on){
+  offMode = !!on;
+  preSel = null;
+  document.body.dataset.offmode = offMode ? '1' : '0';
+  if (offHintEl) offHintEl.hidden = !offMode;
+  updateUI();
+}
+
+function buildAll(){
+  G = computeGeo();
+  buildWorld();
+  updateBayMarks();
+  placeAllCarsInstant();
+  renderChips();
+  applyView();
+  updateUI();
+  if (drawerEl && drawerEl.classList.contains('open')) populateDrawer();
+}
+
+function renderResults(){
+  const n = Object.keys(S.assign).length;
+  const sum = $('#resultSummary');
+  if (sum){
+    sum.textContent = n
+      ? (S.students.length + '명 중 ' + n + '명 주차 완료' + (S.lastResult && S.lastResult.at ? ' · ' + fmtDate(S.lastResult.at) : '') + (S.unseated.length ? ' · 미배치 ' + S.unseated.length + '명' : ''))
+      : '아직 주차한 기록이 없어요. [🚗 주차 시작!]을 눌러 보세요.';
+  }
+  const list = $('#resultList');
+  if (!list) return;
+  if (!n){ list.innerHTML = ''; return; }
+  let h = '';
+  for (let r = 0; r < S.rows; r++){
+    const parts = [];
+    for (let c = 0; c < S.cols; c++){
+      const k = r + ',' + c;
+      if (S.blocked.has(k) || S.off.has(k)) continue;
+      parts.push('<span class="sl-item"><b>' + (c + 1) + '번</b> ' + esc(S.assign[k] || '·') + '</span>');
+    }
+    h += '<div class="rline"><span class="rlab">' + (r + 1) + '줄</span><span class="rseats">' + parts.join('') + '</span></div>';
+  }
+  if (S.unseated.length){
+    h += '<div class="rline"><span class="rlab">미배치</span><span class="rseats">' + S.unseated.map(esc).join(', ') + '</span></div>';
+  }
+  list.innerHTML = h;
+}
+
+/* ====================== A4 인쇄 (미리보기 · 인쇄 · PNG · HTML) ====================== */
+/* 공개 인쇄물에는 최종 자리 배치(이름)만 그린다. 사전 배치·고정석·떨어뜨릴 쌍 같은 조건 흔적은 절대 넣지 않는다. */
+const A4_SANS = 'Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const A4_TITLE_FONT = 'Jua,Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const A4_CSS = '.a4{position:relative;box-sizing:border-box;background:#fff;color:#151a20;overflow:hidden;font-family:' + A4_SANS + ';line-height:1.15;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+  + '.a4 *{box-sizing:border-box}'
+  + '.a4-cell{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;text-align:center}'
+  + '.a4-num{line-height:1;font-weight:700;color:#4e5863}'
+  + '.a4-name{line-height:1.08;font-weight:800;letter-spacing:-.01em;white-space:nowrap}'
+  + '.a4-tag{position:absolute;transform:translate(-50%,-50%);background:#fff;color:#12161c;border-radius:1.4mm;text-align:center;white-space:nowrap;overflow:hidden;box-shadow:0 0.3mm 0.9mm rgba(0,0,0,.35)}'
+  + '.a4-tag .a4-num{color:#3d4650}';
+let a4MeasureCtx = null;
+function a4TextW(text, weight, size, family){
+  try {
+    if (!a4MeasureCtx){ a4MeasureCtx = document.createElement('canvas').getContext('2d'); }
+    a4MeasureCtx.font = weight + ' ' + size + 'px ' + (family || A4_SANS);
+    return a4MeasureCtx.measureText(String(text)).width;
+  } catch(e){ return String(text).length * size; }
+}
+function a4FitSize(text, maxW, size, weight, family, minSize){
+  const w = a4TextW(text, weight, size, family);
+  if (w > maxW && w > 0) size = Math.max(minSize || 1.5, size * maxW / w);
+  return size;
+}
+function a4mm(v){ return (Math.round(v * 100) / 100) + 'mm'; }
+function a4DateStr(){
+  const d = new Date();
+  const wk = ['일', '월', '화', '수', '목', '금', '토'][d.getDay()];
+  return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + wk + '요일';
+}
+function a4Dims(o){
+  const land = o.orient !== 'portrait';
+  return { land: !!land, W: land ? 297 : 210, H: land ? 210 : 297, pxW: land ? 2338 : 1654, pxH: land ? 1654 : 2338 };
+}
+function a4Model(){
+  const o = S.print;
+  const d = a4Dims(o);
+  const padL = d.land ? 11 : 10, padR = d.land ? 11 : 10, padT = d.land ? 10 : 11, padB = d.land ? 8 : 9;
+  const contentW = d.W - padL - padR;
+  const baseTitleFs = d.land ? 10.2 : 9.2;
+  const title = String(o.title || '').trim() || PRINT_DEFAULTS.title;
+  const dateStr = a4DateStr();
+  const dateFs = d.land ? 4.6 : 4.2;
+  const dateW = o.showDate ? Math.min(contentW * 0.42, a4TextW(dateStr, 600, dateFs, A4_SANS) + dateFs) : 0;
+  const titleMaxW = Math.max(30, contentW - dateW - 5);
+  const titleFs = a4FitSize(title, titleMaxW, baseTitleFs, 400, A4_TITLE_FONT, 4.4);
+  const ruleY = padT + baseTitleFs * 1.12 + 2.4;
+  const ruleH = 0.7;
+  const afterRule = ruleY + ruleH + 2.4;
+  const chalkH = 7.0;
+  const chalkGap = 2.4;
+  const teacher = o.view !== 'student';
+  const memo = String(o.memo || '').trim();
+  const memoFs = d.land ? 4.3 : 4.1;
+  const memoH = memo ? memoFs * 1.6 : 0;
+  const chalkTop = teacher ? afterRule : (d.H - padB - memoH - (memo ? 2.2 : 0) - chalkH);
+  const gridTop = teacher ? afterRule + chalkH + chalkGap : afterRule;
+  const gridBottom = d.H - padB - memoH - (memo ? 2.4 : 0) - (teacher ? 0 : chalkH + chalkGap);
+  const gridX = padL, gridW = contentW, gridH = Math.max(20, gridBottom - gridTop);
+  const cols = S.cols, rows = S.rows;
+  const gap = d.land ? 2.4 : 2.0;
+  const cellW = (gridW - gap * (cols - 1)) / cols;
+  const cellH = (gridH - gap * (rows - 1)) / rows;
+  const cells = [];
+  for (let dr = 0; dr < rows; dr++) for (let dc = 0; dc < cols; dc++){
+    const r = teacher ? dr : rows - 1 - dr;
+    const c = teacher ? dc : cols - 1 - dc;
+    const k = r + ',' + c;
+    const x = gridX + dc * (cellW + gap);
+    const y = gridTop + dr * (cellH + gap);
+    let kind = 'empty', name = '';
+    if (S.blocked.has(k)) kind = 'aisle';
+    else if (S.off.has(k)) kind = 'off';
+    else if (S.assign[k]){ kind = 'name'; name = S.assign[k]; }
+    const num = name ? (S.students.indexOf(name) + 1) : 0;
+    cells.push({ k: k, r: r, c: c, dr: dr, dc: dc, x: x, y: y, w: cellW, h: cellH, kind: kind, name: name, num: num });
+  }
+  return { o: o, d: d, W: d.W, H: d.H, land: d.land, padL: padL, padR: padR, padT: padT, padB: padB, contentW: contentW,
+    title: title, titleFs: titleFs, titleMaxW: titleMaxW, dateStr: dateStr, dateFs: dateFs, ruleY: ruleY, ruleH: ruleH,
+    chalkTop: chalkTop, chalkH: chalkH, teacher: teacher, memo: memo, memoFs: memoFs, memoH: memoH,
+    gridX: gridX, gridY: gridTop, gridW: gridW, gridH: gridH, gap: gap, cols: cols, rows: rows, cellW: cellW, cellH: cellH, cells: cells };
+}
+function a4PageHTML(){
+  const m = a4Model(), o = m.o;
+  const clean = o.style !== 'parking';
+  const parts = [];
+  parts.push('<div class="a4 ' + (clean ? 'a4-clean' : 'a4-parking') + ' ' + (m.land ? 'a4-land' : 'a4-port') + '" data-orient="' + (m.land ? 'landscape' : 'portrait') + '" data-view="' + (m.teacher ? 'teacher' : 'student') + '" data-style="' + (clean ? 'clean' : 'parking') + '" style="width:' + a4mm(m.W) + ';height:' + a4mm(m.H) + ';">');
+
+  parts.push('<div class="a4-title" style="position:absolute;left:' + a4mm(m.padL) + ';top:' + a4mm(m.padT) + ';max-width:' + a4mm(m.titleMaxW) + ';font-family:' + A4_TITLE_FONT + ';font-size:' + a4mm(m.titleFs) + ';font-weight:400;line-height:1.05;white-space:nowrap;overflow:hidden;color:#111;">' + esc(m.title) + '</div>');
+  if (o.showDate){
+    parts.push('<div class="a4-date" style="position:absolute;right:' + a4mm(m.padR) + ';top:' + a4mm(m.padT + (m.titleFs - m.dateFs) * 0.55) + ';font-size:' + a4mm(m.dateFs) + ';font-weight:600;color:#3c434d;white-space:nowrap;line-height:1.2;">' + esc(m.dateStr) + '</div>');
+  }
+  parts.push('<div class="a4-rule" style="position:absolute;left:' + a4mm(m.padL) + ';top:' + a4mm(m.ruleY) + ';width:' + a4mm(m.contentW) + ';height:' + a4mm(m.ruleH) + ';background:#1b2128;border-radius:1mm;"></div>');
+
+  const chalkTxt = (m.teacher ? '▲ ' : '▼ ') + '칠판 · 교탁 (앞)';
+  if (clean){
+    parts.push('<div class="a4-chalk" style="position:absolute;left:' + a4mm(m.padL) + ';top:' + a4mm(m.chalkTop) + ';width:' + a4mm(m.contentW) + ';height:' + a4mm(m.chalkH) + ';display:flex;align-items:center;justify-content:center;font-size:' + a4mm(m.land ? 4.3 : 4.0) + ';font-weight:800;letter-spacing:1.2mm;color:#2f6249;">' + chalkTxt + '</div>');
+  } else {
+    const cw = Math.min(m.contentW * 0.56, 150);
+    parts.push('<div class="a4-chalk" style="position:absolute;left:' + a4mm(m.padL + (m.contentW - cw) / 2) + ';top:' + a4mm(m.chalkTop + 0.4) + ';width:' + a4mm(cw) + ';height:' + a4mm(m.chalkH - 1.2) + ';display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#3a7357,#2f6249);border:0.8mm solid #c48d52;border-radius:2mm;color:#f2f6f0;font-family:' + A4_TITLE_FONT + ';font-size:' + a4mm(m.land ? 4.0 : 3.8) + ';letter-spacing:0.8mm;box-shadow:inset 0 0 2mm rgba(0,0,0,.25);">' + chalkTxt + '</div>');
+  }
+
+  if (!clean){
+    parts.push('<div class="a4-lot" style="position:absolute;left:' + a4mm(m.gridX - 2) + ';top:' + a4mm(m.gridY - 2) + ';width:' + a4mm(m.gridW + 4) + ';height:' + a4mm(m.gridH + 4) + ';border-radius:4mm;background:radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.08),transparent 60%),linear-gradient(180deg,#3a424c,#2a3038);box-shadow:inset 0 0 0 0.8mm rgba(255,255,255,.09);"></div>');
+  }
+
+  for (const c of m.cells){
+    if (c.kind === 'aisle') continue;
+    const pos = 'left:' + a4mm(c.x) + ';top:' + a4mm(c.y) + ';width:' + a4mm(c.w) + ';height:' + a4mm(c.h) + ';';
+    const rad = a4mm(Math.min(3, c.h * 0.085));
+    if (clean){
+      if (c.kind === 'name'){
+        const nm = c.name;
+        const numTxt = (c.num > 0 ? c.num + '번' : '');
+        const nameFs = a4FitSize(nm, c.w * 0.84, Math.min(c.h * 0.42, 13), 800, A4_SANS, 2.4);
+        let inner = '';
+        if (o.showNum && numTxt){
+          const numFs = Math.min(nameFs * 0.42, c.h * 0.16);
+          inner += '<div class="a4-num" style="font-size:' + a4mm(numFs) + ';margin-bottom:' + a4mm(nameFs * 0.14) + ';">' + esc(numTxt) + '</div>';
+        }
+        inner += '<div class="a4-name" style="font-size:' + a4mm(nameFs) + ';">' + esc(nm) + '</div>';
+        parts.push('<div class="a4-cell a4-seat" data-r="' + c.r + '" data-c="' + c.c + '" data-kind="name" data-name="' + esc(nm) + '" style="' + pos + 'border:0.5mm solid #1d232a;border-radius:' + rad + ';background:#fff;">' + inner + '</div>');
+      } else if (c.kind === 'off'){
+        const lbl = o.showEmpty ? '<span style="font-size:' + a4mm(Math.min(c.h * 0.22, c.w * 0.2)) + ';font-weight:700;color:#7e8892;">사용 안 함</span>' : '';
+        parts.push('<div class="a4-cell a4-off" data-r="' + c.r + '" data-c="' + c.c + '" data-kind="off" style="' + pos + 'border:0.35mm dashed #b9c0c8;border-radius:' + rad + ';background:repeating-linear-gradient(135deg,#f3f5f7 0 1.6mm,#e6e9ed 1.6mm 3.2mm);">' + lbl + '</div>');
+      } else {
+        const lbl = o.showEmpty ? '<span style="font-size:' + a4mm(Math.min(c.h * 0.22, c.w * 0.2)) + ';font-weight:700;color:#98a1ab;">빈 자리</span>' : '';
+        parts.push('<div class="a4-cell a4-empty" data-r="' + c.r + '" data-c="' + c.c + '" data-kind="empty" style="' + pos + 'border:0.35mm dashed #c3c9d0;border-radius:' + rad + ';">' + lbl + '</div>');
+      }
+    } else {
+      if (c.kind === 'name'){
+        const nm = c.name;
+        const carH = Math.min(c.h * 0.86, (c.w * 0.9) / 0.652);
+        const carW = carH * 0.652;
+        const cx = c.x + (c.w - carW) / 2, cy = c.y + (c.h - carH) / 2;
+        const col = COLORS[(Math.max(0, c.num - 1)) % COLORS.length];
+        const bay = '<div class="a4-cell a4-bay" data-r="' + c.r + '" data-c="' + c.c + '" data-kind="name" style="' + pos + 'border-radius:' + rad + ';background:rgba(0,0,0,.16);box-shadow:inset 0 0 0 0.5mm rgba(255,255,255,.86);"></div>';
+        parts.push(bay);
+        parts.push('<div class="a4-car" data-r="' + c.r + '" data-c="' + c.c + '" style="position:absolute;left:' + a4mm(cx) + ';top:' + a4mm(cy) + ';width:' + a4mm(carW) + ';height:' + a4mm(carH) + ';border-radius:16%;box-shadow:inset 0 0 0 0.35mm rgba(0,0,0,.18);background:linear-gradient(#ffe79b,#ffe79b) 10% 4.3%/18.3% 5.4% no-repeat,linear-gradient(#ffe79b,#ffe79b) 71.7% 4.3%/18.3% 5.4% no-repeat,linear-gradient(#ff5f52,#ff5f52) 10% 91.3%/18.3% 4.3% no-repeat,linear-gradient(#ff5f52,#ff5f52) 71.7% 91.3%/18.3% 4.3% no-repeat,linear-gradient(#1f2c3a,#17222e) 15% 22.8%/70% 16.3% no-repeat,linear-gradient(#17222e,#1f2c3a) 16.7% 71.7%/66.7% 12% no-repeat,linear-gradient(#1f2c3a,#1f2c3a) 5% 43.5%/8.3% 26% no-repeat,linear-gradient(#1f2c3a,#1f2c3a) 86.7% 43.5%/8.3% 26% no-repeat,linear-gradient(180deg,#ffffff42 0%,#ffffff10 18%,#00000012 82%,#00000030 100%),' + col + ';"></div>');
+        const tagMaxW = c.w * 0.84;
+        const numTxt = (c.num > 0 ? c.num + '번' : '');
+        const nameFs = a4FitSize(nm, tagMaxW - 2.4, Math.min(c.h * 0.24, 7.2), 800, A4_SANS, 1.8);
+        let tagInner = '';
+        if (o.showNum && numTxt) tagInner += '<div class="a4-num" style="font-size:' + a4mm(Math.min(nameFs * 0.55, 2.6)) + ';line-height:1.1;">' + esc(numTxt) + '</div>';
+        tagInner += '<div class="a4-name" style="font-size:' + a4mm(nameFs) + ';">' + esc(nm) + '</div>';
+        parts.push('<div class="a4-tag" style="left:' + a4mm(cx + carW / 2) + ';top:' + a4mm(cy + carH * 0.46) + ';padding:0.5mm 1.2mm;max-width:' + a4mm(tagMaxW) + ';" data-name="' + esc(nm) + '">' + tagInner + '</div>');
+      } else if (c.kind === 'off'){
+        const lbl = o.showEmpty ? '<span style="font-size:' + a4mm(Math.min(c.h * 0.2, c.w * 0.18)) + ';font-weight:800;color:rgba(255,255,255,.62);">사용 안 함</span>' : '';
+        parts.push('<div class="a4-cell a4-off" data-r="' + c.r + '" data-c="' + c.c + '" data-kind="off" style="' + pos + 'border-radius:' + rad + ';background:repeating-linear-gradient(135deg,#1d232b 0 1.6mm,#39414b 1.6mm 3.2mm);box-shadow:inset 0 0 0 0.4mm rgba(255,255,255,.28);">' + lbl + '</div>');
+      } else {
+        const lbl = o.showEmpty ? '<span style="font-size:' + a4mm(Math.min(c.h * 0.2, c.w * 0.18)) + ';font-weight:800;color:rgba(255,255,255,.5);">빈 자리</span>' : '';
+        parts.push('<div class="a4-cell a4-empty" data-r="' + c.r + '" data-c="' + c.c + '" data-kind="empty" style="' + pos + 'border-radius:' + rad + ';background:rgba(0,0,0,.13);box-shadow:inset 0 0 0 0.5mm rgba(255,255,255,.5);">' + lbl + '</div>');
+      }
+    }
+  }
+
+  if (m.memo){
+    const memoY = m.H - m.padB - m.memoH;
+    if (clean){
+      parts.push('<div class="a4-memo" style="position:absolute;left:' + a4mm(m.padL) + ';top:' + a4mm(memoY) + ';width:' + a4mm(m.contentW) + ';height:' + a4mm(m.memoH) + ';display:flex;align-items:center;font-size:' + a4mm(m.memoFs) + ';font-weight:700;color:#222a33;border-top:0.35mm dashed #9aa4af;white-space:nowrap;overflow:hidden;">' + esc(m.memo) + '</div>');
+    } else {
+      parts.push('<div class="a4-memo" style="position:absolute;left:' + a4mm(m.gridX - 2) + ';top:' + a4mm(memoY) + ';width:' + a4mm(m.gridW + 4) + ';height:' + a4mm(m.memoH) + ';display:flex;align-items:center;padding:0 2mm;border-radius:2mm;background:#2a3038;color:#fff;font-size:' + a4mm(m.memoFs) + ';font-weight:700;white-space:nowrap;overflow:hidden;">' + esc(m.memo) + '</div>');
+    }
+  }
+  parts.push('</div>');
+  return parts.join('');
+}
+
+/* ----- PNG용 Canvas 2D 렌더러 (A4 200dpi: 가로 2338×1654 / 세로 1654×2338) ----- */
+function a4RoundRect(ctx, x, y, w, h, r){
+  r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y); ctx.arcTo(x + w, y, x + w, y + r, r);
+  ctx.lineTo(x + w, y + h - r); ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+  ctx.lineTo(x + r, y + h); ctx.arcTo(x, y + h, x, y + h - r, r);
+  ctx.lineTo(x, y + r); ctx.arcTo(x, y, x + r, y, r);
+  ctx.closePath();
+}
+function a4DrawText(ctx, text, x, y, size, weight, color, align, family){
+  ctx.font = weight + ' ' + size + 'px ' + (family || A4_SANS);
+  ctx.fillStyle = color; ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y);
+}
+function a4DrawCanvas(canvas){
+  const m = a4Model(), o = m.o;
+  const clean = o.style !== 'parking';
+  const pxW = m.d.pxW, pxH = m.d.pxH;
+  canvas.width = pxW; canvas.height = pxH;
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(pxW / m.W, 0, 0, pxH / m.H, 0, 0);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, m.W, m.H);
+
+  a4DrawText(ctx, m.title, m.padL, m.padT + m.titleFs * 0.56, m.titleFs, 400, '#111111', 'left', A4_TITLE_FONT);
+  if (o.showDate) a4DrawText(ctx, m.dateStr, m.W - m.padR, m.padT + m.titleFs * 0.56, m.dateFs, 600, '#3c434d', 'right');
+  ctx.fillStyle = '#1b2128'; ctx.fillRect(m.padL, m.ruleY, m.contentW, m.ruleH);
+
+  const chalkTxt = (m.teacher ? '▲ ' : '▼ ') + '칠판 · 교탁 (앞)';
+  if (clean){
+    a4DrawText(ctx, chalkTxt, m.padL + m.contentW / 2, m.chalkTop + m.chalkH / 2, m.land ? 4.3 : 4.0, 800, '#2f6249', 'center');
+  } else {
+    const cw = Math.min(m.contentW * 0.56, 150);
+    const cx0 = m.padL + (m.contentW - cw) / 2, cy0 = m.chalkTop + 0.4, ch = m.chalkH - 1.2;
+    const g = ctx.createLinearGradient(0, cy0, 0, cy0 + ch); g.addColorStop(0, '#3a7357'); g.addColorStop(1, '#2f6249');
+    a4RoundRect(ctx, cx0, cy0, cw, ch, 2); ctx.fillStyle = g; ctx.fill();
+    ctx.lineWidth = 0.8; ctx.strokeStyle = '#c48d52'; ctx.stroke();
+    a4DrawText(ctx, chalkTxt, cx0 + cw / 2, cy0 + ch / 2, m.land ? 4.0 : 3.8, 400, '#f2f6f0', 'center', A4_TITLE_FONT);
+  }
+
+  if (!clean){
+    const lg = ctx.createLinearGradient(0, m.gridY - 2, 0, m.gridY + m.gridH + 2);
+    lg.addColorStop(0, '#3a424c'); lg.addColorStop(1, '#2a3038');
+    a4RoundRect(ctx, m.gridX - 2, m.gridY - 2, m.gridW + 4, m.gridH + 4, 4);
+    ctx.fillStyle = lg; ctx.fill();
+  }
+
+  for (const c of m.cells){
+    if (c.kind === 'aisle') continue;
+    const rad = Math.min(3, c.h * 0.085);
+    if (clean){
+      if (c.kind === 'name'){
+        a4RoundRect(ctx, c.x, c.y, c.w, c.h, rad);
+        ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.lineWidth = 0.5; ctx.strokeStyle = '#1d232a'; ctx.stroke();
+        const nm = c.name;
+        const nameFs = a4FitSize(nm, c.w * 0.84, Math.min(c.h * 0.42, 13), 800, A4_SANS, 2.4);
+        const numTxt = c.num > 0 ? c.num + '번' : '';
+        if (o.showNum && numTxt){
+          const numFs = Math.min(nameFs * 0.42, c.h * 0.16);
+          const gap = nameFs * 0.14;
+          const totalH = numFs * 1.1 + gap + nameFs * 1.08;
+          const top = c.y + (c.h - totalH) / 2;
+          a4DrawText(ctx, numTxt, c.x + c.w / 2, top + numFs * 0.55, numFs, 700, '#4e5863', 'center');
+          a4DrawText(ctx, nm, c.x + c.w / 2, top + numFs * 1.1 + gap + nameFs * 0.54, nameFs, 800, '#151a20', 'center');
+        } else {
+          a4DrawText(ctx, nm, c.x + c.w / 2, c.y + c.h / 2 + nameFs * 0.04, nameFs, 800, '#151a20', 'center');
+        }
+      } else if (c.kind === 'off' || c.kind === 'empty'){
+        a4RoundRect(ctx, c.x, c.y, c.w, c.h, rad);
+        ctx.fillStyle = c.kind === 'off' ? '#eef0f3' : '#ffffff'; ctx.fill();
+        ctx.lineWidth = 0.35; ctx.setLineDash([1.4, 1.1]); ctx.strokeStyle = c.kind === 'off' ? '#b9c0c8' : '#c3c9d0'; ctx.stroke(); ctx.setLineDash([]);
+        if (o.showEmpty){
+          const txt = c.kind === 'off' ? '사용 안 함' : '빈 자리';
+          const fs = Math.min(c.h * 0.22, c.w * 0.2);
+          a4DrawText(ctx, txt, c.x + c.w / 2, c.y + c.h / 2, fs, 700, c.kind === 'off' ? '#7e8892' : '#98a1ab', 'center');
+        }
+      }
+    } else {
+      if (c.kind === 'name'){
+        a4RoundRect(ctx, c.x, c.y, c.w, c.h, rad);
+        ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.fill(); ctx.lineWidth = 0.5; ctx.strokeStyle = 'rgba(255,255,255,0.86)'; ctx.stroke();
+        const carH = Math.min(c.h * 0.86, (c.w * 0.9) / 0.652), carW = carH * 0.652;
+        const cx = c.x + (c.w - carW) / 2, cy = c.y + (c.h - carH) / 2;
+        const col = COLORS[(Math.max(0, c.num - 1)) % COLORS.length];
+        a4RoundRect(ctx, cx, cy, carW, carH, carW * 0.18); ctx.fillStyle = col; ctx.fill();
+        ctx.fillStyle = '#1f2c3a';
+        ctx.fillRect(cx + carW * 0.05, cy + carH * 0.30, carW * 0.09, carH * 0.26);
+        ctx.fillRect(cx + carW * 0.86, cy + carH * 0.30, carW * 0.09, carH * 0.26);
+        a4RoundRect(ctx, cx + carW * 0.15, cy + carH * 0.20, carW * 0.70, carH * 0.17, carW * 0.05); ctx.fill();
+        ctx.fillStyle = '#17222e'; a4RoundRect(ctx, cx + carW * 0.17, cy + carH * 0.68, carW * 0.66, carH * 0.14, carW * 0.05); ctx.fill();
+        ctx.fillStyle = '#ffe79b'; ctx.fillRect(cx + carW * 0.10, cy + carH * 0.03, carW * 0.20, carH * 0.05); ctx.fillRect(cx + carW * 0.70, cy + carH * 0.03, carW * 0.20, carH * 0.05);
+        ctx.fillStyle = '#ff5f52'; ctx.fillRect(cx + carW * 0.10, cy + carH * 0.92, carW * 0.20, carH * 0.045); ctx.fillRect(cx + carW * 0.70, cy + carH * 0.92, carW * 0.20, carH * 0.045);
+        const tagMaxW = c.w * 0.84;
+        const nm = c.name, numTxt = c.num > 0 ? c.num + '번' : '';
+        const nameFs = a4FitSize(nm, tagMaxW - 2.4, Math.min(c.h * 0.24, 7.2), 800, A4_SANS, 1.8);
+        const hasNum = o.showNum && !!numTxt;
+        const numFs = Math.min(nameFs * 0.55, 2.6);
+        const tw = Math.min(tagMaxW, Math.max(a4TextW(nm, 800, nameFs, A4_SANS), hasNum ? a4TextW(numTxt, 700, numFs, A4_SANS) : 0) + 2.4);
+        const th = nameFs * 1.1 + (hasNum ? numFs * 1.1 : 0) + 1.0;
+        const tx = cx + carW / 2, ty = cy + carH * 0.46;
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 0.9; ctx.shadowOffsetY = 0.3;
+        a4RoundRect(ctx, tx - tw / 2, ty - th / 2, tw, th, 1.4); ctx.fillStyle = '#ffffff'; ctx.fill();
+        ctx.restore();
+        if (hasNum){
+          a4DrawText(ctx, numTxt, tx, ty - th / 2 + 0.5 + numFs * 0.55, numFs, 700, '#3d4650', 'center');
+          a4DrawText(ctx, nm, tx, ty - th / 2 + 0.5 + numFs * 1.1 + nameFs * 0.55, nameFs, 800, '#12161c', 'center');
+        } else {
+          a4DrawText(ctx, nm, tx, ty + nameFs * 0.05, nameFs, 800, '#12161c', 'center');
+        }
+      } else if (c.kind === 'off'){
+        a4RoundRect(ctx, c.x, c.y, c.w, c.h, rad);
+        ctx.fillStyle = '#2a3038'; ctx.fill();
+        ctx.save(); ctx.clip(); ctx.strokeStyle = '#1d232b'; ctx.lineWidth = 1.0;
+        for (let d = -c.h; d < c.w; d += 3.2){ ctx.beginPath(); ctx.moveTo(c.x + d, c.y + c.h); ctx.lineTo(c.x + d + c.h, c.y); ctx.stroke(); }
+        ctx.restore();
+        ctx.lineWidth = 0.5; ctx.strokeStyle = 'rgba(255,255,255,0.45)'; a4RoundRect(ctx, c.x, c.y, c.w, c.h, rad); ctx.stroke();
+        if (o.showEmpty) a4DrawText(ctx, '사용 안 함', c.x + c.w / 2, c.y + c.h / 2, Math.min(c.h * 0.2, c.w * 0.18), 800, 'rgba(255,255,255,0.66)', 'center');
+      } else {
+        a4RoundRect(ctx, c.x, c.y, c.w, c.h, rad);
+        ctx.fillStyle = 'rgba(0,0,0,0.13)'; ctx.fill(); ctx.lineWidth = 0.5; ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.stroke();
+        if (o.showEmpty) a4DrawText(ctx, '빈 자리', c.x + c.w / 2, c.y + c.h / 2, Math.min(c.h * 0.2, c.w * 0.18), 800, 'rgba(255,255,255,0.55)', 'center');
+      }
+    }
+  }
+
+  if (m.memo){
+    const memoY = m.H - m.padB - m.memoH;
+    if (clean){
+      ctx.fillStyle = '#9aa4af'; ctx.fillRect(m.padL, memoY, m.contentW, 0.3);
+      const fs = a4FitSize(m.memo, m.contentW - 1, m.memoFs, 700, A4_SANS, 2.5);
+      a4DrawText(ctx, m.memo, m.padL + 0.5, memoY + m.memoH / 2 + 0.2, fs, 700, '#222a33', 'left');
+    } else {
+      a4RoundRect(ctx, m.gridX - 2, memoY, m.gridW + 4, m.memoH, 2); ctx.fillStyle = '#2a3038'; ctx.fill();
+      const fs = a4FitSize(m.memo, m.gridW - 3, m.memoFs, 700, A4_SANS, 2.5);
+      a4DrawText(ctx, m.memo, m.gridX + 0.5, memoY + m.memoH / 2 + 0.2, fs, 700, '#ffffff', 'left');
+    }
+  }
+  return canvas;
+}
+
+/* ----- 모달 · 미리보기 · 저장 ----- */
+function buildPrint(){
+  const ps = $('#printSheet');
+  if (!ps) return;
+  const rule = $('#a4PageRule');
+  if (rule) rule.textContent = '@page{size:A4 ' + (S.print.orient === 'portrait' ? 'portrait' : 'landscape') + ';margin:0}';
+  ps.innerHTML = a4PageHTML();
+  if (a4BackEl && !a4BackEl.hidden) renderA4Preview();
+}
+function fillA4Controls(){
+  const o = S.print;
+  const ti = $('#a4TitleInput'); if (ti && document.activeElement !== ti) ti.value = o.title || '';
+  const mi = $('#a4MemoInput'); if (mi && document.activeElement !== mi) mi.value = o.memo || '';
+  $$('#a4OrientSeg button').forEach(b => { const on = b.dataset.a4orient === o.orient; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  $$('#a4ViewSeg button').forEach(b => { const on = b.dataset.a4view === o.view; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  $$('#a4StyleSeg button').forEach(b => { const on = b.dataset.a4style === o.style; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  const sd = $('#a4ShowDate'); if (sd) sd.checked = !!o.showDate;
+  const sn = $('#a4ShowNum'); if (sn) sn.checked = !!o.showNum;
+  const se = $('#a4ShowEmpty'); if (se) se.checked = !!o.showEmpty;
+}
+function updateA4Note(){
+  const note = $('#a4Note');
+  if (!note) return;
+  note.hidden = Object.keys(S.assign).length > 0;
+}
+function renderA4Preview(){
+  const fit = $('#a4Fit');
+  if (!fit) return;
+  fit.innerHTML = a4PageHTML();
+  const info = $('#a4PvInfo');
+  const d = a4Dims(S.print);
+  if (info) info.textContent = (d.land ? 'A4 가로 297×210mm' : 'A4 세로 210×297mm') + ' · PNG 200dpi ' + d.pxW + '×' + d.pxH + 'px';
+  updateA4Note();
+  fitA4Preview();
+}
+function fitA4Preview(){
+  const fit = $('#a4Fit'), box = $('#a4Preview');
+  if (!fit || !box || !fit.firstElementChild) return;
+  const page = fit.firstElementChild;
+  const pw = page.offsetWidth || 1122.5;
+  const ph = page.offsetHeight || 793.7;
+  const cs = getComputedStyle(box);
+  const availW = Math.max(120, box.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0));
+  const maxH = Math.max(220, Math.min((window.innerHeight || 800) * 0.56, 640));
+  const k = Math.min(availW / pw, maxH / ph, 1);
+  fit.style.width = Math.round(pw * k) + 'px';
+  fit.style.height = Math.round(ph * k) + 'px';
+  page.style.transform = 'scale(' + k + ')';
+}
+function openA4Modal(){
+  if (!a4BackEl) return;
+  if (drawerEl && drawerEl.classList.contains('open')) closeDrawer();
+  a4BackEl.hidden = false;
+  fillA4Controls();
+  buildPrint();
+  renderA4Preview();
+}
+function closeA4Modal(){ if (a4BackEl) a4BackEl.hidden = true; }
+function setPrintOpt(patch, refillControls){
+  Object.assign(S.print, patch || {});
+  savePrint();
+  if (refillControls) fillA4Controls();
+  buildPrint();
+}
+function a4FileBase(){
+  const d = new Date();
+  return '자리배치_A4_' + (S.print.orient === 'portrait' ? '세로' : '가로') + '_' + d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+function downloadBlob(blob, filename){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.style.display = 'none';
+  document.body.appendChild(a);
+  try { a.click(); } catch(e){}
+  setTimeout(() => { try { a.remove(); } catch(e){} try { URL.revokeObjectURL(url); } catch(e){} }, 30000);
+}
+function doA4Print(){
+  buildPrint();
+  let ok = false;
+  try { window.print(); ok = true; } catch(e){}
+  if (!ok) toast('이 화면에서는 바로 인쇄가 안 돼요 — [🖼️ A4 이미지로 저장]이나 [📄 인쇄용 HTML 저장]을 눌러 주세요');
+}
+function a4DataUrlBlob(cv){
+  const d = cv.toDataURL('image/png');
+  const bin = atob(d.split(',')[1]);
+  const u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return new Blob([u], { type: 'image/png' });
+}
+function saveA4Png(){
+  try {
+    const cv = document.createElement('canvas');
+    a4DrawCanvas(cv);
+    const name = a4FileBase() + '.png';
+    const go = (blob) => { if (!blob){ toast('이미지를 만들지 못했어요'); return; } downloadBlob(blob, name); toast('A4 PNG 이미지를 만들었어요 — 저장하거나 카톡·프린트로 보내세요'); };
+    if (cv.toBlob) cv.toBlob(b => go(b), 'image/png'); else go(a4DataUrlBlob(cv));
+  } catch(e){ toast('이미지를 만들지 못했어요: ' + (e && e.message ? e.message : e)); }
+}
+function saveA4Html(){
+  const o = S.print;
+  const size = o.orient === 'portrait' ? 'A4 portrait' : 'A4 landscape';
+  const title = String(o.title || '').trim() || PRINT_DEFAULTS.title;
+  const html = '<!doctype html>\n<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(title) + ' · A4 인쇄</title><style>'
+    + A4_CSS
+    + 'html,body{margin:0;padding:0;background:#e3e7ec}'
+    + '.bar{display:flex;justify-content:center;gap:8px;padding:12px;font-family:Pretendard,sans-serif}'
+    + '.bar button{min-height:44px;padding:0 20px;border:0;border-radius:12px;background:#1e6b49;color:#fff;font-weight:700;font-size:15px;cursor:pointer}'
+    + '.sheet{display:flex;justify-content:center;padding:0 8px 16px}'
+    + '.a4{background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.2)}'
+    + '@page{size:' + size + ';margin:0}'
+    + '@media print{.bar{display:none}.sheet{padding:0;display:block}.a4{box-shadow:none}html,body{background:#fff}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}'
+    + '</style></head><body><div class="bar"><button type="button" onclick="window.print()">🖨️ 인쇄 (A4)</button></div><div class="sheet">' + a4PageHTML() + '</div></body></html>';
+  downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), a4FileBase() + '.html');
+  toast('인쇄용 HTML 파일을 만들었어요 — PC 브라우저에서 열어 바로 인쇄할 수 있어요');
+}
+
+/* ====================== drawer contents ====================== */
+function fillNamesTab(){
+  const ta = $('#namesInput');
+  if (ta) ta.value = S.students.join('\n');
+  const nc = $('#nameCount');
+  if (nc) nc.textContent = '현재 ' + S.students.length + '명';
+  const nn = $('#numN');
+  if (nn && !nn.dataset.touched) nn.value = S.students.length || 24;
+}
+function fillClassTab(){
+  const cv = $('#colsVal'), rv = $('#rowsVal');
+  if (cv) cv.textContent = S.cols;
+  if (rv) rv.textContent = S.rows;
+  const active = activeCells();
+  const li = $('#layoutInfo');
+  if (li) li.textContent = S.cols + '열 × ' + S.rows + '줄 · 자리 ' + active.length + '칸' + (S.off.size ? ' (꺼둔 자리 ' + S.off.size + '칸)' : '') + ' · 통로 ' + S.blocked.size + '칸' + (active.length < S.students.length ? ' · 자리가 ' + (S.students.length - active.length) + '칸 부족해요' : '');
+  const ge = $('#gridEditor');
+  if (!ge) return;
+  ge.style.gridTemplateColumns = 'repeat(' + S.cols + ', minmax(0,1fr))';
+  let h = '';
+  for (let r = 0; r < S.rows; r++) for (let c = 0; c < S.cols; c++){
+    const k = r + ',' + c;
+    const bl = S.blocked.has(k), of = S.off.has(k);
+    h += '<button type="button" class="ge-cell' + (bl ? ' blk' : (of ? ' off' : '')) + '" data-key="' + k + '" aria-pressed="' + bl + '" title="' + seatLabel(k) + (bl ? ' (통로)' : (of ? ' (사용 안 함)' : '')) + '">' + (bl ? '통로' : (of ? '🚫' : ((r + 1) + '-' + (c + 1)))) + '</button>';
+  }
+  ge.innerHTML = h;
+}
+function fillStudentSelect(sel){
+  if (!sel) return;
+  const cur = sel.value;
+  sel.innerHTML = S.students.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('');
+  if (cur && S.students.includes(cur)) sel.value = cur;
+}
+function fillCellSelect(sel){
+  if (!sel) return;
+  const cur = sel.value;
+  const cells = activeCells();
+  sel.innerHTML = cells.map(k => '<option value="' + k + '">' + seatLabel(k) + '</option>').join('');
+  if (cur && cells.includes(cur)) sel.value = cur;
+}
+function renderFixedList(){
+  const ul = $('#listFixed');
+  if (!ul) return;
+  const items = Object.entries(S.fixed).filter(e => S.students.includes(e[0]) && validKey(e[1]));
+  ul.innerHTML = items.length
+    ? items.map(e => '<li><span class="tl-text">🔒 ' + esc(e[0]) + ' → ' + seatLabel(e[1]) + '</span><button type="button" class="tl-x" data-rem-fixed="' + esc(e[0]) + '" aria-label="' + esc(e[0]) + ' 고정 해제">✕</button></li>').join('')
+    : '<li class="tl-empty">아직 고정석이 없어요</li>';
+}
+function renderPairList(){
+  const ul = $('#listPairs');
+  if (!ul) return;
+  ul.innerHTML = S.pairs.length
+    ? S.pairs.map((p, i) => '<li><span class="tl-text">🚫 ' + esc(p[0]) + ' ↔ ' + esc(p[1]) + '<br><small class="quiet">' + PAIR_KIND[pairKind(p)].label + '</small></span><button type="button" class="tl-x" data-rem-pair="' + i + '" aria-label="' + esc(p[0]) + ' ' + esc(p[1]) + ' 쌍 빼기">✕</button></li>').join('')
+    : '<li class="tl-empty">아직 떨어뜨릴 쌍이 없어요</li>';
+}
+function fillCondTab(){
+  const cf = $('#chkFront'), cr = $('#chkRepeat');
+  if (cf) cf.checked = S.frontFirst;
+  if (cr) cr.checked = S.avoidRepeat;
+  fillStudentSelect($('#selFixedStudent'));
+  fillCellSelect($('#selFixedCell'));
+  const pa = $('#selPairA'), pb = $('#selPairB');
+  fillStudentSelect(pa); fillStudentSelect(pb);
+  if (pa && pb && S.students.length > 1 && pa.value === pb.value){ pb.selectedIndex = 1; }
+  const pd = $('#selPairDist');
+  if (pd && ![...pd.options].some(o => o.value === pd.value)) pd.value = 'far';
+  renderFixedList(); renderPairList();
+}
+function fillResultTab(){
+  const co = $('#copyOut');
+  if (co){ co.hidden = true; co.value = ''; }
+  renderResults();
+}
+function populateDrawer(){
+  if (curTab === 'names') fillNamesTab();
+  else if (curTab === 'class') fillClassTab();
+  else if (curTab === 'cond') fillCondTab();
+  else fillResultTab();
+}
+function switchTab(name){
+  curTab = name;
+  $$('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+  $$('.pane').forEach(p => { p.hidden = p.dataset.pane !== name; });
+  populateDrawer();
+}
+function openDrawer(tab){
+  if (!drawerEl) return;
+  drawerEl.classList.add('open');
+  drawerEl.setAttribute('aria-hidden', 'false');
+  if (scrimEl) scrimEl.hidden = false;
+  switchTab(tab || curTab || 'names');
+}
+function closeDrawer(){
+  if (!drawerEl) return;
+  drawerEl.classList.remove('open');
+  drawerEl.setAttribute('aria-hidden', 'true');
+  if (scrimEl) scrimEl.hidden = true;
+}
+
+/* ====================== layout edits ====================== */
+function cancelAnim(){
+  const wasRunning = S.running || !!anim;
+  if (anim && anim.raf) cancelAnimationFrame(anim.raf);
+  anim = null;
+  hideBanner();
+  if (tagLayer) tagLayer.innerHTML = '';
+  if (wasRunning){
+    S.running = false;
+    placeAllCarsInstant();
+    renderChips();
+    updateUI();
+  }
+}
+function pruneToGrid(){
+  S.blocked = new Set(Array.from(S.blocked).filter(validKey));
+  S.off = new Set(Array.from(S.off).filter(k => validKey(k) && !S.blocked.has(k)));
+  for (const [n, k] of Object.entries(S.fixed)) if (!validKey(k) || S.blocked.has(k) || S.off.has(k)) delete S.fixed[n];
+  for (const [n, k] of Object.entries(S.secret)) if (!validKey(k) || S.blocked.has(k) || S.off.has(k)) delete S.secret[n];
+  for (const k of Object.keys(S.assign)) if (!validKey(k) || S.blocked.has(k) || S.off.has(k)) delete S.assign[k];
+  S.undoStack = [];
+  selKey = null;
+}
+function afterLayoutChange(){
+  selKey = null;
+  buildAll();
+  renderResults();
+  buildPrint();
+}
+function setDims(cols, rows){
+  cols = clamp(Math.round(cols), 1, 8); rows = clamp(Math.round(rows), 1, 8);
+  if (cols === S.cols && rows === S.rows) return;
+  cancelAnim();
+  S.cols = cols; S.rows = rows;
+  pruneToGrid();
+  saveLayout(); saveConditions(); saveSecret();
+  if (S.lastResult){ S.lastResult.assign = Object.assign({}, S.assign); saveKey(LS.lastResult, S.lastResult); }
+  afterLayoutChange();
+}
+function clearCellRefs(key){
+  let fixedName = null, secretName = null, assignedName = null;
+  for (const [n, k] of Object.entries(S.fixed)) if (k === key){ fixedName = n; delete S.fixed[n]; }
+  for (const [n, k] of Object.entries(S.secret)) if (k === key){ secretName = n; delete S.secret[n]; }
+  if (S.assign[key]){ assignedName = S.assign[key]; delete S.assign[key]; }
+  return { fixedName, secretName, assignedName };
+}
+function toggleBlocked(key){
+  if (!validKey(key)) return;
+  cancelAnim();
+  if (S.blocked.has(key)){
+    S.blocked.delete(key);
+  } else if (S.off.has(key)){
+    S.off.delete(key); // 꺼둔 자리를 누르면 다시 켜져요
+  } else {
+    S.blocked.add(key);
+    clearCellRefs(key);
+  }
+  selKey = null;
+  saveLayout(); saveConditions(); saveSecret();
+  if (S.lastResult){ S.lastResult.assign = Object.assign({}, S.assign); saveKey(LS.lastResult, S.lastResult); }
+  afterLayoutChange();
+}
+
+/* 메인 화면 [🚫 자리 끄기] 모드에서 칸을 누르면 호출 */
+function toggleSeatOff(key){
+  if (!validKey(key)) return;
+  if (S.blocked.has(key)) return; // 통로는 그대로 통로
+  cancelAnim();
+  let msg;
+  if (S.off.has(key)){
+    S.off.delete(key);
+    msg = seatLabel(key) + ' 자리를 다시 켰어요';
+  } else {
+    S.off.add(key);
+    const gone = clearCellRefs(key);
+    const bits = [];
+    if (gone.assignedName) bits.push(gone.assignedName + ' → 출발 대기로');
+    if (gone.fixedName) bits.push('🔒 고정석 해제(' + gone.fixedName + ')');
+    if (gone.secretName) bits.push('사전 배치 해제(' + gone.secretName + ')');
+    msg = seatLabel(key) + ' 자리를 껐어요' + (bits.length ? ' · ' + bits.join(' · ') : '');
+  }
+  selKey = null;
+  saveLayout(); saveConditions(); saveSecret();
+  if (S.lastResult){ S.lastResult.assign = Object.assign({}, S.assign); saveKey(LS.lastResult, S.lastResult); }
+  afterLayoutChange();
+  toast(msg);
+}
+
+/* 메인 화면 [↺ 초기화]: '다시 자리 배치하기' — 주차된 차만 출발 대기로 비운다.
+   명단·교실 구조·꺼둔 자리·고정석·떨어뜨릴 쌍·앞자리 우선·지난 배치 기억(직전 배치를 lastParked에 보관)·사전 배치(secret)는 하나도 건드리지 않는다. 되돌리기 가능. */
+function resetParking(){
+  const busy = S.running || !!anim;
+  if (anim && anim.raf) cancelAnimationFrame(anim.raf);
+  anim = null;
+  S.running = false;
+  hideBanner();
+  if (tagLayer) tagLayer.innerHTML = '';
+  const prevSnap = { assign: Object.assign({}, S.assign), unseated: S.unseated.slice() };
+  const had = busy || Object.keys(S.assign).length > 0 || S.unseated.length > 0;
+  if (had){
+    S.undoStack.push(prevSnap);
+    if (S.undoStack.length > 30) S.undoStack.splice(0, S.undoStack.length - 30);
+  }
+  // '지난 배치 기억' 조건이 [↺ 초기화] 뒤에도 그대로 쓰이도록 직전 배치를 따로 보관
+  if (Object.keys(S.assign).length){
+    S.lastParked = Object.assign({}, S.assign);
+    saveKey(LS.lastParked, { assign: S.lastParked });
+  }
+  selKey = null;
+  S.assign = {}; S.unseated = [];
+  S.lastResult = { assign: {}, at: Date.now() };
+  saveKey(LS.lastResult, S.lastResult);
+  placeAllCarsInstant(); renderChips(); updateBayMarks(); updateUI(); renderResults(); buildPrint();
+  if (drawerEl && drawerEl.classList.contains('open')) populateDrawer();
+  toast(had ? '조건은 유지되고 자리만 비웠어요 · 바로 다시 [🚗 주차 시작!]' : '이미 비어 있어요 · 조건은 그대로예요');
+}
+
+function openResetModal(){ if (!resetBackEl) return; resetBackEl.hidden = false; }
+function closeResetModal(){ if (!resetBackEl) return; resetBackEl.hidden = true; }
+
+/* ⚙ 설정의 [전체 기본값으로 초기화] — 확인 모달 후 실행 */
+function resetAllDefaults(){
+  if (anim && anim.raf) cancelAnimationFrame(anim.raf);
+  anim = null; S.running = false;
+  hideBanner();
+  if (tagLayer) tagLayer.innerHTML = '';
+  S.students = SAMPLE.slice();
+  S.cols = 6; S.rows = 4;
+  S.blocked = new Set(); S.off = new Set();
+  S.fixed = {}; S.pairs = [];
+  S.frontFirst = false; S.avoidRepeat = false;
+  S.secretOn = false; S.secret = {};
+  S.lastResult = null; S.history = []; S.lastParked = null;
+  S.assign = {}; S.unseated = [];
+  S.undoStack = [];
+  S.view = '2d'; S.speed = 'slow'; S.viewpoint = 'student'; S.tilt = 55;
+  S.print = Object.assign({}, PRINT_DEFAULTS);
+  selKey = null; secSel = null; preSel = null; previewPre = true;
+  setOffMode(false);
+  saveStudents(); saveLayout(); saveConditions(); saveSecret(); savePrint();
+  saveKey(LS.lastResult, null);
+  saveKey(LS.history, []);
+  saveKey(LS.lastParked, null);
+  closeResetModal(); closeSecret(); closeDrawer();
+  buildAll(); renderResults(); buildPrint(); updateUI();
+  toast('명단과 모든 조건을 처음 기본값으로 되돌렸어요');
+}
+function applyPreset(kind){
+  cancelAnim();
+  const n = Math.max(1, S.students.length);
+  const spec = presetSpec(kind, n);
+  if (!spec){ toast('이 인원으로는 배치할 수 없어요'); return; }
+  S.cols = spec.cols; S.rows = spec.rows; S.blocked = spec.blocked;
+  S.off = new Set();
+  pruneToGrid();
+  saveLayout(); saveConditions(); saveSecret();
+  if (S.lastResult){ S.lastResult.assign = Object.assign({}, S.assign); saveKey(LS.lastResult, S.lastResult); }
+  afterLayoutChange();
+  toast(kind === 'single' ? '1인석 배치로 바꿨어요' : kind === 'pair' ? '짝꿍 2인 배치로 바꿨어요' : '모둠 4인 배치로 바꿨어요');
+}
+function applyNames(list, quiet){
+  if (!Array.isArray(list)) return;
+  list = list.slice(0, 64);
+  if (list.length === 0){ toast('이름이 비어 있어요'); return; }
+  cancelAnim();
+  S.students = list;
+  const roster = new Set(list);
+  for (const n of Object.keys(S.fixed)) if (!roster.has(n)) delete S.fixed[n];
+  for (const n of Object.keys(S.secret)) if (!roster.has(n)) delete S.secret[n];
+  S.pairs = S.pairs.filter(p => roster.has(p[0]) && roster.has(p[1]) && p[0] !== p[1]);
+  const asg = {};
+  for (const [k, n] of Object.entries(S.assign)) if (roster.has(n)) asg[k] = n;
+  S.assign = asg;
+  S.unseated = S.unseated.filter(n => roster.has(n));
+  if (preSel && !roster.has(preSel)) preSel = null;
+  S.undoStack = [];
+  selKey = null;
+  saveStudents(); saveConditions(); saveSecret();
+  if (S.lastResult){ S.lastResult.assign = Object.assign({}, S.assign); saveKey(LS.lastResult, S.lastResult); }
+  buildAll(); renderResults(); buildPrint();
+  if (!quiet) toast(list.length + '명 명단을 적용했어요');
+}
+
+/* ====================== parking animation ====================== */
+function smoothT(t){ return t * t * (3 - 2 * t); }
+/* 주행 거리 곡선: 출발은 재빠르게(줄줄이 따라붙을 수 있게), 도착은 부드럽게 감속 */
+function easePath(u){
+  if (u <= 0) return 0;
+  if (u >= 1) return 1;
+  const a = 0.04, b = 0.6;
+  const norm = 1 / (0.5 + b / 2 - a / 2);
+  if (u < a) return norm * (u * u) / (2 * a);
+  if (u < b) return norm * (a / 2 + (u - a));
+  const w = (u - b) / (1 - b);
+  return norm * (a / 2 + (b - a) + (1 - b) * (w - w * w / 2));
+}
+function pathPoint(it, u){
+  const dist = it.D * easePath(u);
+  const segs = it.segs;
+  let acc = 0, i = 0;
+  while (i < segs.length - 1 && dist > acc + segs[i].len){ acc += segs[i].len; i++; }
+  const sg = segs[i];
+  const local = clamp(dist - acc, 0, sg.len);
+  const f = sg.len > 0 ? local / sg.len : 1;
+  const x = sg.a.x + (sg.b.x - sg.a.x) * f;
+  const y = sg.a.y + (sg.b.y - sg.a.y) * f;
+  // 코너마다 하나의 이어지는 회전 창(pre: 코너 전, post: 코너 후)으로 90°를 돌린다.
+  let rot = sg.dir;
+  const cs = it.corners || [];
+  for (let k = 0; k < cs.length; k++){
+    const c = cs[k];
+    const lo = c.at - c.pre, hi = c.at + c.post;
+    if (dist >= lo && dist <= hi){
+      const t = (hi > lo) ? (dist - lo) / (hi - lo) : 1;
+      rot = c.from + (c.to - c.from) * smoothT(t);
+      break;
+    }
+  }
+  return { x, y, rot };
+}
+function segDir(a, b){
+  const dx = b.x - a.x, dy = b.y - a.y;
+  if (Math.abs(dy) >= Math.abs(dx)) return dy < 0 ? 0 : 180;
+  return dx > 0 ? 90 : -90;
+}
+
+function startParking(){
+  if (S.running) return;
+  if (S.students.length === 0){ toast('먼저 명단을 넣어 주세요'); return; }
+  if (offMode) setOffMode(false);
+  preSel = null;
+  const res = computeAssignment();
+  if (Object.keys(res.assign).length === 0){ toast('주차할 자리가 없어요 — 꺼둔 자리나 통로를 줄이거나 교실 설정을 확인해요'); return; }
+  const prevSnap = { assign: Object.assign({}, S.assign), unseated: S.unseated.slice() };
+  selKey = null;
+  S.running = true;
+  sound('start');
+  if (S.speed === 'instant'){
+    finalize(res, prevSnap);
+    return;
+  }
+  startAnim(res, prevSnap);
+  updateUI();
+}
+
+/* ---- progress banner (paused / skip) ---- */
+function showBanner(){
+  if (!bannerEl) return;
+  bannerEl.hidden = false;
+  if (btnPauseEl) btnPauseEl.textContent = '⏸ 일시정지';
+  if (bannerBarEl) bannerBarEl.style.width = '0%';
+}
+function hideBanner(){ if (bannerEl) bannerEl.hidden = true; }
+function updateBanner(){
+  if (!anim || !bannerEl || bannerEl.hidden) return;
+  const total = anim.items.length;
+  if (bannerTextEl) bannerTextEl.textContent = '🚗 ' + (anim.lastName || anim.items[0].name) + ' 주차 중';
+  if (bannerCountEl) bannerCountEl.textContent = '(' + Math.max(1, anim.started) + ' / ' + total + ')';
+  if (bannerBarEl) bannerBarEl.style.width = clamp(anim.clock / anim.totalEnd * 100, 0, 100).toFixed(1) + '%';
+}
+function togglePause(){
+  if (!anim) return;
+  if (anim.paused){
+    anim.paused = false;
+    anim.lastNow = performance.now();
+    if (btnPauseEl) btnPauseEl.textContent = '⏸ 일시정지';
+    anim.raf = requestAnimationFrame(anim.frame);
+  } else {
+    anim.paused = true;
+    if (anim.raf) cancelAnimationFrame(anim.raf);
+    anim.raf = 0;
+    if (btnPauseEl) btnPauseEl.textContent = '▶ 계속';
+  }
+}
+function skipAnim(){
+  if (!anim) return;
+  const a = anim;
+  if (a.raf) cancelAnimationFrame(a.raf);
+  anim = null;
+  hideBanner();
+  if (tagLayer) tagLayer.innerHTML = '';
+  finalize(a.res, a.prevSnap);
+}
+
+/* ---- paths & schedule ----
+   새 주행로: 입구(오른쪽 외곽 도로 아래) → 오른쪽 외곽 도로를 곧장 위로 → 목표 줄 가로 차로로 좌회전 →
+   목표 칸 바로 앞까지 직진 → 90° 회전하며 칸 안으로 진입.
+   모든 구간이 '도로(외곽 도로 + 줄 차로)' 아니면 '자기 칸' 안에만 있다. 다른 칸(다른 차) 위를 지나는 구간은 없다. */
+function makePath(key){
+  const rc = cellRC(key);
+  const bx = G.gridX + rc[1] * M.CW + M.CW / 2;
+  const by = G.rowTop(rc[0]) + M.CH / 2;
+  const ly = G.laneY(rc[0]);
+  const spawnY = G.h - 46;
+  const pts = [
+    { x: G.rightLaneX, y: spawnY },
+    { x: G.rightLaneX, y: ly },
+    { x: bx, y: ly },
+    { x: bx, y: by }
+  ];
+  const segs = [];
+  for (let i = 0; i < pts.length - 1; i++){
+    const len = Math.abs(pts[i + 1].x - pts[i].x) + Math.abs(pts[i + 1].y - pts[i].y);
+    segs.push({ a: pts[i], b: pts[i + 1], len, dir: segDir(pts[i], pts[i + 1]) });
+  }
+  const end = pts[pts.length - 1];
+  // 코너 회전 창: 외곽 도로→줄 차로(코너 0)는 코너 앞뒤로 반씩(28), 줄 차로→칸(코너 1)은 칸에 들어서면서(0/28) 돈다.
+  // 이렇게 해야 회전하며 쓸고 지나가는 범위가 차로 안 + 자기 칸 안에만 머문다.
+  const PRE = [28, 0], POST = [28, 40];
+  const corners = [];
+  let acc = 0;
+  for (let i = 0; i < segs.length - 1; i++){
+    acc += segs[i].len;
+    corners.push({ at: acc, pre: PRE[i] == null ? 28 : PRE[i], post: POST[i] == null ? 28 : POST[i], from: segs[i].dir, to: segs[i + 1].dir });
+  }
+  return { segs, corners, D: segs.reduce((s, sg) => s + sg.len, 0), spawnY, end, laneY: ly, bx, by };
+}
+
+/* ---- 차량 두 대(회전한 직사각형)가 겹치는지 — 충돌 없는 출발 시각을 찾는 데 쓴다 ---- */
+function carQuad(x, y, rot, hl, hw){
+  const r = (rot || 0) * Math.PI / 180;
+  const fx = Math.sin(r), fy = -Math.cos(r);   // 앞쪽(길이) 축
+  const sx = Math.cos(r), sy = Math.sin(r);    // 옆(폭) 축
+  const cs = [[-hl, -hw], [hl, -hw], [hl, hw], [-hl, hw]];
+  return cs.map(c => ({ x: x + fx * c[0] + sx * c[1], y: y + fy * c[0] + sy * c[1] }));
+}
+function satOverlap(A, B){
+  for (const poly of [A, B]){
+    for (let i = 0; i < 4; i++){
+      const p = poly[i], q = poly[(i + 1) % 4];
+      const ax = -(q.y - p.y), ay = q.x - p.x;
+      let minA = Infinity, maxA = -Infinity, minB = Infinity, maxB = -Infinity;
+      for (const c of A){ const v = c.x * ax + c.y * ay; if (v < minA) minA = v; if (v > maxA) maxA = v; }
+      for (const c of B){ const v = c.x * ax + c.y * ay; if (v < minB) minB = v; if (v > maxB) maxB = v; }
+      if (maxA < minB || maxB < minA) return false;
+    }
+  }
+  return true;
+}
+function carsClash(a, b, pad){
+  const p = pad == null ? 4 : pad;
+  return satOverlap(
+    carQuad(a.x, a.y, a.rot || 0, CAR_L / 2 + p, CAR_W / 2 + p),
+    carQuad(b.x, b.y, b.rot || 0, CAR_L / 2 + p, CAR_W / 2 + p));
+}
+function itemPoseAt(item, t){
+  if (t < item.start) return null;
+  if (t >= item.start + item.dur) return { x: item.end.x, y: item.end.y, rot: 0 };
+  return pathPoint(item, (t - item.start) / item.dur);
+}
+/* 주차 완료된 차의 자리와 이 차의 주행 경로가 겹치는지 — 출발 시각과 무관하므로 한 번만 계산한다.
+   (주차된 차는 움직이지 않으므로 '이 경로가 저 칸 앞을 지나가는가'는 고정된 사실이다) */
+function markStaticBad(items){
+  for (const it of items) it.staticBad = new Set();
+  const N = 60;
+  for (const it of items){
+    const samples = [];
+    for (let k = 0; k <= N; k++) samples.push(pathPoint(it, k / N));
+    for (const other of items){
+      if (other === it || other.key === it.key) continue;
+      const o = { x: other.end.x, y: other.end.y, rot: 0 };
+      for (let k = 0; k < samples.length; k++){
+        if (carsClash(samples[k], o, 2)){ it.staticBad.add(other.key); break; }
+      }
+    }
+  }
+}
+/* 이미 잡아 둔 차량(주행 중이거나 주차 완료)과 이 차가 겹치는 순간이 있으면 true */
+function itemConflicts(it, s, accepted){
+  const probe = { D: it.D, segs: it.segs, corners: it.corners, start: s, dur: it.dur, end: it.end };
+  const t1 = s + it.dur;
+  for (let i = 0; i < accepted.length; i++){
+    const p = accepted[i];
+    if (p.start + p.dur <= s){
+      // 이미 주차가 끝난 차 — 경로가 그 칸을 지나가는지(고정 사실)만 본다
+      if (it.staticBad && it.staticBad.has(p.key)) return true;
+      continue;
+    }
+    if (p.start > t1) continue; // 아직 나타나지 않는 차 — 나중에 그 차가 나를 피해 간다
+    const t0 = Math.max(s, p.start);
+    for (let t = t0; t <= t1; t += 20){
+      const a = itemPoseAt(probe, t);
+      const b = itemPoseAt(p, t);
+      if (a && b && Math.abs(a.x - b.x) < 120 && Math.abs(a.y - b.y) < 120 && carsClash(a, b, 2)) return true;
+    }
+    const aEnd = itemPoseAt(probe, t1);
+    const bEnd = itemPoseAt(p, t1);
+    if (aEnd && bEnd && Math.abs(aEnd.x - bEnd.x) < 120 && Math.abs(aEnd.y - bEnd.y) < 120 && carsClash(aEnd, bEnd, 2)) return true;
+  }
+  return false;
+}
+/* 출발 시각을 조정해 주행 중 차량끼리(그리고 주차된 차와) 겹치지 않게 한다.
+   propagate=true(학생별 순차)면 밀린 만큼 뒤 차량도 같이 밀려 간격이 유지된다. */
+function resolveSchedule(items, propagate){
+  items.sort((a, b) => a.start - b.start);
+  markStaticBad(items);
+  const accepted = [];
+  let shift = 0;
+  for (const it of items){
+    let s = it.start + (propagate ? shift : 0);
+    let guard = 0;
+    while (itemConflicts(it, s, accepted) && guard < 3000){ s += 40; guard++; }
+    if (propagate) shift = s - it.start;
+    it.start = s;
+    accepted.push(it);
+  }
+  if (!propagate) items.sort((a, b) => a.start - b.start);
+  return items;
+}
+
+function buildSchedule(entries, mode){
+  const items = [];
+  const push = (e, start, dur) => {
+    const p = makePath(e.key);
+    items.push({ key: e.key, name: e.name, segs: p.segs, corners: p.corners, D: p.D, spawnY: p.spawnY, end: p.end, start, dur, state: 0, el: null, tag: null });
+  };
+  if (mode === 'slow'){
+    // 동시에 (천천히 · 추천): 무작위 순서로 약 0.18초 시차를 두고 줄지어 출발하고, 1대당 약 4~5초 주행.
+    // 오른쪽 도로·줄 차로에서 앞차(또는 주차된 차)와 겹칠 뻔하면 resolveSchedule이 그 차만 조금 늦춰 안전거리를 지킨다.
+    const order = fyShuffle(entries.map(e => ({ key: e[0], name: e[1] })));
+    let t = 40;
+    for (const e of order){
+      const p = makePath(e.key);
+      const dur = clamp(Math.round(p.D / 0.30), 4200, 5000);
+      push(e, t, dur);
+      t += 180;
+    }
+    return resolveSchedule(items, false);
+  }
+  // 학생별 순차: 한 대씩. 사전 배치 여부와 무관하게 완전 무작위 순서(셔플)로 출발.
+  const order = fyShuffle(entries.map(e => ({ key: e[0], name: e[1] })));
+  let cursor = 0;
+  for (const e of order){
+    const p = makePath(e.key);
+    let dur, step;
+    if (mode === 'one5'){ dur = clamp(Math.round(p.D / 0.18), 4800, 5200); step = Math.round(dur * 0.80); }
+    else { dur = clamp(Math.round(p.D / 0.28), 2500, 3000); step = Math.round(dur * 0.80); } // one3
+    push(e, cursor, dur);
+    cursor += step;
+  }
+  return resolveSchedule(items, true);
+}
+
+function startAnim(res, prevSnap){
+  const entries = Object.entries(res.assign);
+  const items = buildSchedule(entries, S.speed);
+  carLayer.innerHTML = '';
+  if (tagLayer) tagLayer.innerHTML = '';
+  renderChips(S.students.slice());
+  for (const it of items){
+    const el = makeCar(it.name);
+    el.dataset.key = it.key;
+    el.style.opacity = '0';
+    el.style.transition = 'opacity .12s linear';
+    setCarPos(el, G.rightLaneX, it.spawnY, 0, 0);
+    carLayer.appendChild(el);
+    it.el = el;
+    const tag = mk('div', 'mtag', 'display:none', '');
+    tag.textContent = it.name;
+    if (tagLayer) tagLayer.appendChild(tag);
+    it.tag = tag;
+  }
+  const totalEnd = items.reduce((m, it) => Math.max(m, it.start + it.dur), 0) + 140;
+  anim = {
+    items, prevSnap, res, totalEnd,
+    clock: 0, lastNow: performance.now(), paused: false, raf: 0, frame: null,
+    started: 0, parked: 0, lastName: ''
+  };
+  showBanner();
+  updateBanner();
+  const frame = (now) => {
+    if (!anim || anim.paused) return;
+    const dt = Math.max(0, now - anim.lastNow);
+    anim.lastNow = now;
+    anim.clock = Math.min(anim.totalEnd, anim.clock + dt);
+    const t = anim.clock;
+    let pending = false;
+    for (const it of items){
+      if (it.state === 2) continue;
+      if (t < it.start){ pending = true; continue; }
+      if (it.state === 0){
+        it.state = 1;
+        anim.started++;
+        anim.lastName = it.name;
+        it.el.style.opacity = '1';
+        it.el.classList.add('moving');
+        removeChip(it.name);
+        if (it.tag) it.tag.style.display = '';
+      }
+      const u = Math.min(1, (t - it.start) / it.dur);
+      if (u >= 1){
+        const end = it.segs[it.segs.length - 1].b;
+        setCarPos(it.el, end.x, end.y, 0, 0);
+        it.state = 2;
+        anim.parked++;
+        it.el.classList.remove('moving');
+        it.el.classList.add('parked');
+        if (it.tag) it.tag.style.display = 'none';
+        tickSound();
+        continue;
+      }
+      const p = pathPoint(it, u);
+      setCarPos(it.el, p.x, p.y, p.rot, S.view === '3d' ? 2 * Math.sin(Math.PI * u) : 0);
+      if (it.tag){
+        it.tag.style.left = p.x.toFixed(1) + 'px';
+        it.tag.style.top = p.y.toFixed(1) + 'px';
+      }
+      pending = true;
+    }
+    updateBanner();
+    if (pending){
+      anim.raf = requestAnimationFrame(frame);
+    } else {
+      const a = anim;
+      anim = null;
+      hideBanner();
+      if (tagLayer) tagLayer.innerHTML = '';
+      finalize(a.res, a.prevSnap);
+    }
+  };
+  anim.frame = frame;
+  anim.raf = requestAnimationFrame(frame);
+}
+
+function finalize(res, prevSnap){
+  S.running = false;
+  anim = null;
+  hideBanner();
+  if (tagLayer) tagLayer.innerHTML = '';
+  S.assign = Object.assign({}, res.assign);
+  S.unseated = (res.unseated || []).slice();
+  selKey = null;
+  if (prevSnap) S.undoStack.push(prevSnap);
+  if (S.undoStack.length > 30) S.undoStack.splice(0, S.undoStack.length - 30);
+  const now = Date.now();
+  S.lastResult = { assign: Object.assign({}, S.assign), at: now };
+  S.history.push({ assign: Object.assign({}, S.assign), at: now });
+  if (S.history.length > 12) S.history = S.history.slice(-12);
+  saveKey(LS.lastResult, S.lastResult);
+  saveKey(LS.history, S.history);
+  placeAllCarsInstant();
+  renderChips();
+  updateBayMarks();
+  updateUI();
+  renderResults();
+  buildPrint();
+  if (drawerEl && drawerEl.classList.contains('open')) populateDrawer();
+  sound('done');
+  const n = Object.keys(S.assign).length;
+  const msgs = [];
+  if (S.unseated.length) msgs.push('자리가 ' + S.unseated.length + '칸 부족해 ' + S.unseated.length + '명은 못 앉았어요');
+  if (res.pairViol) msgs.push('떨어뜨릴 쌍 조건을 다 지키지 못했어요 — 자리를 조금 늘려 보세요');
+  else if (res.repeatViol) msgs.push('지난 배치와 일부 겹쳐요 (자리가 빽빽해서요)');
+  if (msgs.length) toast(msgs.join(' · '));
+  else toast(n + '대 주차 완료!');
+}
+
+/* ====================== undo / swap ====================== */
+function doUndo(){
+  if (S.running) return;
+  if (!S.undoStack.length) return;
+  const snap = S.undoStack.pop();
+  selKey = null;
+  S.assign = Object.assign({}, snap.assign);
+  S.unseated = (snap.unseated || []).slice();
+  S.lastResult = { assign: Object.assign({}, S.assign), at: Date.now() };
+  saveKey(LS.lastResult, S.lastResult);
+  placeAllCarsInstant();
+  renderChips();
+  updateBayMarks();
+  updateUI();
+  renderResults();
+  buildPrint();
+  toast('되돌렸어요');
+}
+
+function afterSwapSave(){
+  S.lastResult = { assign: Object.assign({}, S.assign), at: Date.now() };
+  saveKey(LS.lastResult, S.lastResult);
+  updateUI();
+  renderResults();
+  buildPrint();
+  renderChips();
+  toast('자리를 바꿨어요');
+}
+
+function swapCells(k1, k2){
+  const n1 = S.assign[k1], n2 = S.assign[k2];
+  if (!n1 || !n2 || k1 === k2){ selKey = null; applySelection(); return; }
+  const prevSnap = { assign: Object.assign({}, S.assign), unseated: S.unseated.slice() };
+  selKey = null;
+  S.undoStack.push(prevSnap);
+  if (S.undoStack.length > 30) S.undoStack.splice(0, S.undoStack.length - 30);
+  const xy1 = bayXY(k1), xy2 = bayXY(k2);
+  const x1 = xy1.x, y1 = xy1.y, x2 = xy2.x, y2 = xy2.y;
+  let c1 = null, c2 = null;
+  carLayer.querySelectorAll('.car').forEach(c => {
+    if (c.dataset.key === k1) c1 = c;
+    else if (c.dataset.key === k2) c2 = c;
+  });
+  if (!c1 || !c2){
+    S.assign[k1] = n2; S.assign[k2] = n1;
+    placeAllCarsInstant();
+    afterSwapSave();
+    return;
+  }
+  S.running = true;
+  updateUI();
+  sound('swap');
+  const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1;
+  const nx = -dy / L, ny = dx / L;
+  const bow = Math.min(46, L * 0.18);
+  const dur = 460;
+  const t0 = performance.now();
+  const step = (now) => {
+    const u = Math.min(1, (now - t0) / dur);
+    const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+    const bowF = Math.sin(Math.PI * u) * bow;
+    const zLift = S.view === '3d' ? 26 * Math.sin(Math.PI * u) : 0;
+    setCarPos(c1, x1 + dx * e + nx * bowF, y1 + dy * e + ny * bowF, 0, zLift);
+    setCarPos(c2, x2 - dx * e - nx * bowF, y2 - dy * e - ny * bowF, 0, zLift);
+    if (u < 1){ requestAnimationFrame(step); }
+    else {
+      c1.dataset.key = k2; c2.dataset.key = k1;
+      setCarPos(c1, x2, y2, 0, 0); setCarPos(c2, x1, y1, 0, 0);
+      S.assign[k1] = n2; S.assign[k2] = n1;
+      S.running = false;
+      afterSwapSave();
+    }
+  };
+  requestAnimationFrame(step);
+}
+
+/* ====================== main-screen pre-assign (이름 칩 → 칸 클릭) ====================== */
+function isPreEditable(){
+  return !S.running && !offMode && Object.keys(S.assign).length === 0;
+}
+function updatePreChipSel(){
+  if (!chipWrap) return;
+  chipWrap.querySelectorAll('.chip').forEach(c => c.classList.toggle('sel', !!preSel && c.dataset.name === preSel));
+}
+function updatePreMarks(){
+  const eye = $('#btnPreEye');
+  const editable = isPreEditable();
+  const hasAny = Object.keys(S.secret).some(n => S.students.includes(n));
+  if (eye){
+    eye.hidden = !(editable && hasAny);
+    eye.classList.toggle('off', !previewPre);
+    eye.setAttribute('aria-pressed', previewPre ? 'true' : 'false');
+  }
+  const show = previewPre && editable;
+  const byCell = {};
+  for (const [n, kk] of Object.entries(S.secret)) if (S.students.includes(n)) byCell[kk] = n;
+  if (bayLayer){
+    bayLayer.querySelectorAll('.bay').forEach(b => {
+      const k = b.dataset.key;
+      const on = show && !!k && !!byCell[k] && !b.classList.contains('off');
+      b.classList.toggle('pre', on);
+    });
+  }
+  if (chipWrap){
+    chipWrap.querySelectorAll('.chip').forEach(c => {
+      c.classList.toggle('pre', show && !!S.secret[c.dataset.name]);
+    });
+  }
+  updatePreChipSel();
+}
+function togglePreChip(name){
+  if (!name || !S.students.includes(name)) return;
+  preSel = (preSel === name) ? null : name;
+  updatePreChipSel();
+  if (preSel) toast(preSel + ' 선택 · 원하는 주차 칸을 누르세요');
+}
+function afterPreChange(){
+  saveSecret();
+  updatePreMarks();
+  updateUI();
+  if (secretBackEl && !secretBackEl.hidden) renderSecret();
+}
+function mainPreClickBay(key){
+  if (!validKey(key) || S.blocked.has(key) || S.off.has(key)) return;
+  if (preSel){
+    const who = preSel;
+    if (S.secret[who] === key){
+      delete S.secret[who];
+      toast(who + ' — 놓기를 풀었어요');
+    } else {
+      for (const [n, kk] of Object.entries(S.secret)) if (kk === key && n !== who) delete S.secret[n];
+      S.secret[who] = key;
+      S.secretOn = true;
+      toast(who + ' → ' + seatLabel(key));
+    }
+    preSel = null;
+  } else {
+    const holder = Object.entries(S.secret).find(en => en[1] === key && S.students.includes(en[0]));
+    if (!holder) return;
+    delete S.secret[holder[0]];
+    toast(holder[0] + ' — 놓기를 풀었어요');
+  }
+  afterPreChange();
+}
+
+function onWorldClick(e){
+  if (S.running) return;
+  if (offMode){
+    const ob = e.target.closest ? e.target.closest('.bay') : null;
+    if (ob && ob.dataset.key) toggleSeatOff(ob.dataset.key);
+    return;
+  }
+  // 주차 전 상태: 출발 대기 이름 칩 → 주차 칸 클릭으로 사전 배치를 바로 조정
+  if (isPreEditable()){
+    const chipEl = e.target.closest ? e.target.closest('.chip') : null;
+    if (chipEl && chipEl.dataset.name){ togglePreChip(chipEl.dataset.name); return; }
+    const pb = e.target.closest ? e.target.closest('.bay') : null;
+    if (pb && pb.dataset.key){ mainPreClickBay(pb.dataset.key); return; }
+    return;
+  }
+  const carEl = e.target.closest ? e.target.closest('.car') : null;
+  const bayEl = e.target.closest ? e.target.closest('.bay') : null;
+  let key = null;
+  if (carEl && carEl.dataset.key) key = carEl.dataset.key;
+  else if (bayEl) key = bayEl.dataset.key;
+  if (!key || !S.assign[key]) return;
+  if (!selKey){ selKey = key; applySelection(); sound('tick'); return; }
+  if (selKey === key){ selKey = null; applySelection(); return; }
+  swapCells(selKey, key);
+}
+
+/* ====================== secret panel ====================== */
+function renderSecret(){
+  if (!secretBackEl || secretBackEl.hidden) return;
+  const roster = S.students;
+  const active = new Set(activeCells());
+  const cs = $('#chkSecret'); if (cs) cs.checked = S.secretOn;
+
+  let sh = '';
+  for (const n of roster){
+    const k = S.secret[n];
+    const has = !!k && active.has(k);
+    sh += '<button type="button" class="chipbtn' + (secSel === n ? ' on' : '') + (has ? ' has' : '') + '" data-name="' + esc(n) + '">' + esc(n) + (has ? '<small>' + seatLabel(k) + '</small>' : '') + '</button>';
+  }
+  $('#secretStudents').innerHTML = sh;
+
+  const grid = $('#secretGrid');
+  grid.style.gridTemplateColumns = 'repeat(' + S.cols + ', minmax(0,1fr))';
+  const byCell = {}, fixedByCell = {};
+  for (const [n, k] of Object.entries(S.secret)) if (roster.includes(n) && active.has(k)) byCell[k] = n;
+  for (const [n, k] of Object.entries(S.fixed)) if (roster.includes(n) && active.has(k)) fixedByCell[k] = n;
+  let gh = '';
+  for (let r = 0; r < S.rows; r++) for (let c = 0; c < S.cols; c++){
+    const k = r + ',' + c;
+    if (S.blocked.has(k)){ gh += '<div class="mini-cell blk"></div>'; continue; }
+    if (S.off.has(k)){ gh += '<div class="mini-cell off" title="' + seatLabel(k) + ' · 사용 안 함">🚫</div>'; continue; }
+    gh += '<button type="button" class="mini-cell' + (byCell[k] ? ' has' : '') + '" data-skey="' + k + '" title="' + seatLabel(k) + '">' +
+      '<span class="mc-num">' + (r + 1) + '-' + (c + 1) + '</span>' +
+      (byCell[k] ? '<span class="mc-name">' + esc(byCell[k]) + '</span>' : (fixedByCell[k] ? '<span class="mc-fix">🔒 ' + esc(fixedByCell[k]) + '</span>' : '')) +
+      '</button>';
+  }
+  grid.innerHTML = gh;
+
+  const entries = Object.entries(S.secret).filter(e => roster.includes(e[0]) && active.has(e[1]));
+  $('#secretList').innerHTML = entries.length
+    ? entries.map(e => '<li><span class="tl-text">' + esc(e[0]) + ' → ' + seatLabel(e[1]) + '</span><button type="button" class="tl-x" data-srem="' + esc(e[0]) + '" aria-label="' + esc(e[0]) + ' 지정 해제">✕</button></li>').join('')
+    : '<li class="tl-empty">아직 지정한 학생이 없어요</li>';
+
+  const note = $('#secretNote');
+  if (note){
+    const offNote = S.off.size ? ' · 꺼둔 자리 ' + S.off.size + '칸은 제외' : '';
+    note.textContent = S.secretOn
+      ? (entries.length ? '사전 배치 ON · ' + entries.length + '명 지정됨 — 나머지 ' + (roster.length - entries.length) + '명은 남은 자리에 무작위로 주차돼요.' + offNote : '사전 배치 ON이지만 지정한 학생이 없어요. 지금은 평소처럼 무작위로 주차돼요.' + offNote)
+      : '사전 배치 OFF · ' + entries.length + '명 지정돼 있음 (ON으로 켜야 반영돼요)' + offNote;
+  }
+  updatePreMarks();
+}
+function openSecret(){
+  if (!secretBackEl) return;
+  secretBackEl.hidden = false;
+  secSel = null;
+  renderSecret();
+}
+function closeSecret(){
+  if (!secretBackEl) return;
+  secretBackEl.hidden = true;
+  secSel = null;
+}
+function secretFillRest(){
+  const roster = S.students;
+  const active = new Set(activeCells());
+  const usedCells = new Set(), usedNames = new Set();
+  for (const [n, k] of Object.entries(S.secret)){
+    if (roster.includes(n) && active.has(k) && !usedCells.has(k)){ usedNames.add(n); usedCells.add(k); }
+    else delete S.secret[n];
+  }
+  for (const [n, k] of Object.entries(S.fixed)) if (roster.includes(n) && active.has(k)){ usedCells.add(k); usedNames.add(n); }
+  const restNames = roster.filter(n => !usedNames.has(n));
+  const freeCells = Array.from(active).filter(k => !usedCells.has(k));
+  const m = Math.min(restNames.length, freeCells.length);
+  if (m === 0){
+    toast(restNames.length === 0 ? '이미 모든 학생이 지정돼 있어요' : '남은 자리가 없어요');
+    renderSecret();
+    return;
+  }
+  fyShuffle(restNames); fyShuffle(freeCells);
+  for (let i = 0; i < m; i++) S.secret[restNames[i]] = freeCells[i];
+  saveSecret();
+  renderSecret();
+  toast('남은 ' + m + '명을 무작위로 미리 지정했어요');
+}
+
+/* ====================== copy / print / fullscreen ====================== */
+function copyResult(){
+  const text = resultTSV();
+  const co = $('#copyOut');
+  if (co){
+    co.hidden = false; co.value = text;
+    try { co.focus(); co.select(); co.setSelectionRange(0, text.length); } catch(e){}
+  }
+  toast('자리표를 아래 칸에 띄웠어요 — 길게 눌러 복사한 뒤 엑셀·한글에 붙여넣기');
+}
+async function toggleFullscreen(){
+  try {
+    if (!document.fullscreenElement){ await document.documentElement.requestFullscreen(); }
+    else { await document.exitFullscreen(); }
+  } catch(e){ toast('이 화면에서는 전체화면이 지원되지 않아요'); }
+  updateUI();
+}
+
+/* ====================== events ====================== */
+let tapState = { title: { n: 0, t: 0 }, chalk: { n: 0, t: 0 } };
+function tripleTap(which){
+  const st = tapState[which];
+  const now = performance.now();
+  if (now - st.t > 1100) st.n = 0;
+  st.n++; st.t = now;
+  if (st.n >= 3){ st.n = 0; openSecret(); }
+}
+
+function bindEvents(){
+  // top bar
+  $('#btnStart').addEventListener('click', startParking);
+  $('#btnUndo').addEventListener('click', doUndo);
+  $('#viewSeg').addEventListener('click', e => {
+    const b = e.target.closest('button[data-view]'); if (!b) return;
+    const v = b.dataset.view;
+    if (v === S.view) return;
+    S.view = v;
+    saveConditions();
+    worldEl.classList.add('anim');
+    setTimeout(() => worldEl.classList.remove('anim'), 560);
+    applyView();
+    applySelection();
+    updateUI();
+  });
+  $('#btnFull').addEventListener('click', toggleFullscreen);
+  $('#btnSettings').addEventListener('click', () => openDrawer(curTab));
+  document.addEventListener('fullscreenchange', () => { updateUI(); applyView(); });
+
+  // controls
+  $('#speedSeg').addEventListener('click', e => {
+    const b = e.target.closest('button[data-speed]'); if (!b) return;
+    S.speed = b.dataset.speed; saveConditions(); updateUI();
+  });
+  $('#viewpointSeg').addEventListener('click', e => {
+    const b = e.target.closest('button[data-viewpoint]'); if (!b) return;
+    S.viewpoint = b.dataset.viewpoint; saveConditions();
+    worldEl.classList.add('anim');
+    setTimeout(() => worldEl.classList.remove('anim'), 560);
+    applyView(); applySelection(); updateUI();
+  });
+  $('#tilt').addEventListener('input', e => { S.tilt = clamp(Number(e.target.value) || 55, 28, 72); applyView(); });
+  $('#tilt').addEventListener('change', () => saveConditions());
+  $('#soundChk').addEventListener('change', e => {
+    if (e.target.checked && !(window.AudioContext || window.webkitAudioContext)){
+      e.target.checked = false; S.sound = false;
+      toast('이 기기에서는 효과음이 지원되지 않아요');
+      return;
+    }
+    S.sound = e.target.checked;
+    if (S.sound){ getAC(); sound('tick'); }
+    saveConditions();
+  });
+
+  // toolbar: seat-off mode / reset / pre-mark eye / progress banner controls
+  $('#btnPreEye').addEventListener('click', () => {
+    previewPre = !previewPre;
+    updatePreMarks();
+    toast(previewPre ? '지정한 자리 표시를 보여요' : '지정한 자리 표시를 숨겼어요');
+  });
+  $('#btnOffMode').addEventListener('click', () => {
+    if (S.running) return;
+    setOffMode(!offMode);
+    toast(offMode ? '자리 끄기 모드 — 주차 칸을 눌러 쓰지 않는 자리로 끄거나 다시 켜요' : '자리 끄기 모드를 껐어요');
+  });
+  $('#btnReset').addEventListener('click', resetParking);
+  $('#btnPause').addEventListener('click', togglePause);
+  $('#btnSkip').addEventListener('click', skipAnim);
+
+  // world: cars / bays / chalk triple tap
+  worldEl.addEventListener('click', e => {
+    if (e.target.closest && e.target.closest('.chalk')){ tripleTap('chalk'); return; }
+    onWorldClick(e);
+  });
+  $('#appTitle').addEventListener('click', () => tripleTap('title'));
+
+  // drawer open/close & tabs
+  scrimEl.addEventListener('click', closeDrawer);
+  $('#drawerClose').addEventListener('click', closeDrawer);
+
+  drawerEl.addEventListener('click', e => {
+    const tab = e.target.closest('.tab');
+    if (tab){ switchTab(tab.dataset.tab); return; }
+    const dim = e.target.closest('[data-dim]');
+    if (dim){
+      const d = Number(dim.dataset.d);
+      if (dim.dataset.dim === 'cols') setDims(S.cols + d, S.rows);
+      else setDims(S.cols, S.rows + d);
+      return;
+    }
+    const pre = e.target.closest('[data-preset]');
+    if (pre){ applyPreset(pre.dataset.preset); return; }
+    const ge = e.target.closest('.ge-cell');
+    if (ge){ toggleBlocked(ge.dataset.key); return; }
+    const rf = e.target.closest('[data-rem-fixed]');
+    if (rf){
+      delete S.fixed[rf.dataset.remFixed];
+      saveConditions(); renderFixedList(); updateBayMarks(); buildPrint();
+      return;
+    }
+    const rp = e.target.closest('[data-rem-pair]');
+    if (rp){
+      S.pairs.splice(Number(rp.dataset.remPair), 1);
+      saveConditions(); renderPairList();
+      return;
+    }
+  });
+
+  // names tab
+  $('#btnApplyNames').addEventListener('click', () => {
+    const list = cleanNames($('#namesInput').value);
+    if (!list.length){ toast('이름을 한 줄에 하나씩 넣어 주세요'); return; }
+    if (list.length > 64){ toast('최대 64명까지 넣을 수 있어요 — 앞의 64명만 적용할게요'); }
+    applyNames(list, false);
+    const nn = $('#numN'); if (nn){ nn.dataset.touched = ''; nn.value = S.students.length; }
+  });
+  $('#numN').addEventListener('input', e => { e.target.dataset.touched = '1'; });
+  $('#btnNumGen').addEventListener('click', () => {
+    const n = clamp(Math.round(Number($('#numN').value) || S.students.length || 24), 1, 64);
+    const list = [];
+    for (let i = 1; i <= n; i++) list.push(String(i));
+    applyNames(list, true);
+    toast('1 ~ ' + n + ' 번호로 ' + n + '명을 만들었어요');
+  });
+
+  // conditions tab
+  $('#chkFront').addEventListener('change', e => { S.frontFirst = e.target.checked; saveConditions(); });
+  $('#chkRepeat').addEventListener('change', e => { S.avoidRepeat = e.target.checked; saveConditions(); });
+  $('#btnAddFixed').addEventListener('click', () => {
+    const n = $('#selFixedStudent').value, k = $('#selFixedCell').value;
+    if (!n || !k){ toast('학생과 자리를 골라 주세요'); return; }
+    for (const [name, kk] of Object.entries(S.fixed)) if (kk === k && name !== n) delete S.fixed[name];
+    S.fixed[n] = k;
+    saveConditions(); renderFixedList(); fillCondTab(); updateBayMarks(); buildPrint();
+    toast(n + ' → ' + seatLabel(k) + ' 고정 (화면에 🔒로 보여요)');
+  });
+  $('#btnAddPair').addEventListener('click', () => {
+    const a = $('#selPairA').value, b = $('#selPairB').value;
+    if (!a || !b){ toast('학생을 두 명 골라 주세요'); return; }
+    if (a === b){ toast('서로 다른 학생을 골라 주세요'); return; }
+    const pdEl = $('#selPairDist');
+    const kind = (pdEl && PAIR_KIND[pdEl.value]) ? pdEl.value : 'far';
+    const idx = S.pairs.findIndex(p => (p[0] === a && p[1] === b) || (p[0] === b && p[1] === a));
+    if (idx >= 0){ S.pairs[idx] = [a, b, kind]; }
+    else S.pairs.push([a, b, kind]);
+    saveConditions(); renderPairList();
+    toast(a + ' ↔ ' + b + ' · ' + PAIR_KIND[kind].label + (idx >= 0 ? ' (바꿨어요)' : ' 추가했어요'));
+  });
+
+  // result tab
+  $('#btnCopy').addEventListener('click', copyResult);
+  $('#btnPrint').addEventListener('click', openA4Modal);
+  window.addEventListener('beforeprint', buildPrint);
+
+  // A4 인쇄 설정 모달 (메인 상단 [🖨️ A4 인쇄] · 결과 탭 [A4 인쇄 설정] 공통)
+  $('#btnA4').addEventListener('click', openA4Modal);
+  a4BackEl.addEventListener('click', e => { if (e.target === a4BackEl) closeA4Modal(); });
+  $('#a4Close').addEventListener('click', closeA4Modal);
+  $('#a4OrientSeg').addEventListener('click', e => {
+    const b = e.target.closest('button[data-a4orient]'); if (!b || b.dataset.a4orient === S.print.orient) return;
+    setPrintOpt({ orient: b.dataset.a4orient }, true);
+  });
+  $('#a4ViewSeg').addEventListener('click', e => {
+    const b = e.target.closest('button[data-a4view]'); if (!b || b.dataset.a4view === S.print.view) return;
+    setPrintOpt({ view: b.dataset.a4view }, true);
+  });
+  $('#a4StyleSeg').addEventListener('click', e => {
+    const b = e.target.closest('button[data-a4style]'); if (!b || b.dataset.a4style === S.print.style) return;
+    setPrintOpt({ style: b.dataset.a4style }, true);
+  });
+  $('#a4TitleInput').addEventListener('input', e => setPrintOpt({ title: String(e.target.value || '').slice(0, 60) }));
+  $('#a4MemoInput').addEventListener('input', e => setPrintOpt({ memo: String(e.target.value || '').slice(0, 80) }));
+  $('#a4ShowDate').addEventListener('change', e => setPrintOpt({ showDate: !!e.target.checked }));
+  $('#a4ShowNum').addEventListener('change', e => setPrintOpt({ showNum: !!e.target.checked }));
+  $('#a4ShowEmpty').addEventListener('change', e => setPrintOpt({ showEmpty: !!e.target.checked }));
+  $('#btnA4Print').addEventListener('click', doA4Print);
+  $('#btnA4Png').addEventListener('click', saveA4Png);
+  $('#btnA4Html').addEventListener('click', saveA4Html);
+
+  // secret modal
+  secretBackEl.addEventListener('click', e => { if (e.target === secretBackEl) closeSecret(); });
+  $('#secretClose').addEventListener('click', closeSecret);
+  $('#chkSecret').addEventListener('change', e => {
+    S.secretOn = e.target.checked; saveSecret(); renderSecret();
+    toast(S.secretOn ? (Object.keys(S.secret).length ? '사전 배치 ON — 주차 시작 때 지정한 자리로 주차돼요' : '사전 배치 ON — 아직 지정한 학생이 없어요') : '사전 배치 OFF');
+  });
+  $('#secretStudents').addEventListener('click', e => {
+    const b = e.target.closest('.chipbtn'); if (!b) return;
+    const n = b.dataset.name;
+    secSel = (secSel === n) ? null : n;
+    renderSecret();
+  });
+  $('#secretGrid').addEventListener('click', e => {
+    const b = e.target.closest('.mini-cell[data-skey]'); if (!b) return;
+    const k = b.dataset.skey;
+    const active = new Set(activeCells());
+    if (secSel){
+      for (const [n, kk] of Object.entries(S.secret)) if (kk === k && n !== secSel) delete S.secret[n];
+      const who = secSel;
+      S.secret[who] = k;
+      secSel = null;
+      saveSecret(); renderSecret();
+      toast(who + ' → ' + seatLabel(k) + ' 지정');
+    } else {
+      const holder = Object.entries(S.secret).find(en => en[1] === k && active.has(k));
+      if (holder){ delete S.secret[holder[0]]; saveSecret(); renderSecret(); toast(holder[0] + ' 지정을 풀었어요'); }
+      else toast('학생을 먼저 고르고 자리를 누르세요');
+    }
+  });
+  $('#secretList').addEventListener('click', e => {
+    const b = e.target.closest('[data-srem]'); if (!b) return;
+    delete S.secret[b.dataset.srem]; saveSecret(); renderSecret();
+  });
+  $('#btnSecretFill').addEventListener('click', secretFillRest);
+  $('#btnSecretClear').addEventListener('click', () => { S.secret = {}; saveSecret(); renderSecret(); toast('지정을 모두 지웠어요'); });
+
+  // 전체 기본값으로 초기화 (설정 맨 아래 + 확인 모달)
+  $('#btnResetAll').addEventListener('click', openResetModal);
+  resetBackEl.addEventListener('click', e => { if (e.target === resetBackEl) closeResetModal(); });
+  $('#resetClose').addEventListener('click', closeResetModal);
+  $('#resetCancel').addEventListener('click', closeResetModal);
+  $('#resetConfirm').addEventListener('click', resetAllDefaults);
+
+  // keyboard
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'S' || e.key === 's' || e.code === 'KeyS')){
+      e.preventDefault();
+      openSecret();
+      return;
+    }
+    if (e.key === 'Escape'){
+      if (a4BackEl && !a4BackEl.hidden){ closeA4Modal(); }
+      else if (secretBackEl && !secretBackEl.hidden){ closeSecret(); }
+      else if (resetBackEl && !resetBackEl.hidden){ closeResetModal(); }
+      else if (drawerEl && drawerEl.classList.contains('open')){ closeDrawer(); }
+    }
+  });
+}
+
+/* ====================== boot ====================== */
+function boot(){
+  worldEl = $('#world');
+  stageEl = $('#stage');
+  toastEl = $('#toast');
+  drawerEl = $('#drawer');
+  scrimEl = $('#scrim');
+  secretBackEl = $('#secretBack');
+  resetBackEl = $('#resetBack');
+  a4BackEl = $('#a4Back');
+  bannerEl = $('#banner');
+  bannerTextEl = $('#bannerText');
+  bannerCountEl = $('#bannerCount');
+  bannerBarEl = $('#bannerBar');
+  btnPauseEl = $('#btnPause');
+  offHintEl = $('#offHint');
+
+  load();
+  document.body.dataset.view = S.view;
+  if (!$('#a4Css')){ const st = document.createElement('style'); st.id = 'a4Css'; st.textContent = A4_CSS; document.head.appendChild(st); }
+  if (!$('#a4PageRule')){ const pr = document.createElement('style'); pr.id = 'a4PageRule'; document.head.appendChild(pr); }
+  buildAll();
+  renderResults();
+  buildPrint();
+  updateUI();
+  bindEvents();
+
+  if (window.ResizeObserver){ try { new ResizeObserver(() => applyView()).observe(stageEl); } catch(e){} }
+  window.addEventListener('resize', applyView);
+  window.addEventListener('resize', () => { if (a4BackEl && !a4BackEl.hidden) fitA4Preview(); });
+  applyView();
+}
+
+if (typeof window !== 'undefined'){
+  window.__parkingTest = {
+    get G(){ return G; },
+    get anim(){ return anim; },
+    S, M, computeGeo, computeAssignment, makePath, pathPoint, buildSchedule, resolveSchedule, carsClash, itemPoseAt, bayBox, bayXY, activeCells, validKey, resultTSV, presetSpec, singleSpec, cleanNames, pairKind, PAIR_KIND,
+    PRINT_DEFAULTS, a4Model, a4PageHTML, a4DrawCanvas, openA4Modal, closeA4Modal, setPrintOpt
+  };
+}
+if (typeof module !== 'undefined' && module.exports){
+  module.exports = { S, M, computeGeo, computeAssignment, presetSpec, singleSpec, cleanNames, resultTSV, activeCells, validKey, areAdjacent, makePath, pathPoint, buildSchedule, carsClash };
+} else if (document.readyState === 'loading'){
+  document.addEventListener('DOMContentLoaded', boot);
+} else {
+  boot();
+}
+
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+</body>
+</html>
