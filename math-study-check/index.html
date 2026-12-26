@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F2F5FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1218" media="(prefers-color-scheme: dark)">
+<title>수학 공부법 메타인지 진단</title>
+<style>
+/* ============================================================
+   🧭 수학 공부법 메타인지 진단
+
+   공부 노트(study note) 감성의 집 조명(house look).
+   - 바탕: 밝은 회청색 종이(#F2F5FA) 위에 흰 카드, 카드 안의 단계 박스는 한 단계 진한 회색.
+   - 잉크: 짙은 남색(--key #1E2C4F). 선택한 보기·주요 버튼·강조 박스가 모두 이 색.
+   - 제목·문항은 Jua(둥근 손글씨 느낌), 본문은 Pretendard.
+   - 유형 색 A·B·C·D는 점·막대에만 쓰고, 글자에는 쓰지 않음(대비 4.5:1 이상 유지).
+   - 다크 모드: 같은 종이를 조명 낮춘 색(--ground #0F1218, 카드 #191D26, 잉크 #EAF0FF).
+   ============================================================ */
+
+:root{
+  --ground:#F2F5FA;
+  --card:#FFFFFF;
+  --fill:#EDF0F6;
+  --fill-strong:#DFE5EF;
+  --text:#151B28;
+  --quiet:#4E5869;
+  --faint:#5F6A7E;
+  --key:#1E2C4F;
+  --on-key:#FFFFFF;
+  --track:#E1E7F0;
+  --warn:#B3261E;
+  --warn-bg:#FDECEA;
+  --c-a:#2F6BFF;
+  --c-b:#0C9468;
+  --c-c:#D9730D;
+  --c-d:#7A4BDB;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --ground:#0F1218;
+    --card:#191D26;
+    --fill:#222836;
+    --fill-strong:#2D3547;
+    --text:#F2F4F8;
+    --quiet:#B4BCCB;
+    --faint:#8A94A6;
+    --key:#EAF0FF;
+    --on-key:#131A2A;
+    --track:#283044;
+    --warn:#FF9E92;
+    --warn-bg:rgb(255 120 110 / .13);
+    --c-a:#7DA6FF;
+    --c-b:#3FCFA0;
+    --c-c:#F0A24A;
+    --c-d:#B79BFF;
+  }
+}
+
+*{box-sizing:border-box}
+*,*::before,*::after{word-break:keep-all;overflow-wrap:break-word}
+[hidden]{display:none !important}
+html{-webkit-text-size-adjust:100%;background:var(--ground)}
+body{
+  margin:0;
+  min-height:100dvh;
+  background:var(--ground);
+  color:var(--text);
+  font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+  font-size:15px;
+  line-height:1.55;
+  word-break:keep-all;
+  overflow-wrap:break-word;
+  -webkit-tap-highlight-color:transparent;
+  font-variant-numeric:tabular-nums;
+}
+h1,h2,h3,h4,p,dl,dd,dt,ol,ul{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+i{font-style:normal}
+
+.app{
+  width:min(100%,720px);
+  margin:0 auto;
+  padding:calc(env(safe-area-inset-top,0px) + 24px) 18px calc(env(safe-area-inset-bottom,0px) + 36px);
+}
+.screen{display:none}
+.screen.active{display:block;animation:fadeIn .18s ease-out}
+@keyframes fadeIn{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* ---------- buttons ---------- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:48px;padding:0 18px;border:0;border-radius:14px;
+  background:var(--fill);color:var(--text);
+  font-size:15.5px;font-weight:600;line-height:1.3;text-align:center;
+  transition:transform .12s ease-out,background .15s ease-out,opacity .15s ease-out;
+}
+.btn:active{transform:scale(.97)}
+.btn.key{background:var(--key);color:var(--on-key)}
+.btn.big{width:100%;min-height:54px;font-size:17px;border-radius:16px}
+.btn:disabled{opacity:.36;cursor:default}
+.btn:disabled:active{transform:none}
+.btn:focus-visible,.opt:focus-visible,.acc-btn:focus-visible,#q-text:focus-visible{
+  outline:2px solid var(--key);outline-offset:2px;
+}
+
+/* ---------- start ---------- */
+.hero{margin-bottom:20px}
+.meta{font-size:13px;font-weight:600;color:var(--quiet);margin-bottom:10px}
+h1{
+  font-family:Jua,Pretendard,sans-serif;font-weight:400;
+  font-size:31px;line-height:1.22;letter-spacing:-.015em;
+  margin-bottom:12px;text-wrap:balance;
+}
+.lead{font-size:16px;line-height:1.65;color:var(--quiet)}
+.card{background:var(--card);border-radius:20px;padding:18px}
+.facts{list-style:none;padding:0;display:grid;gap:14px}
+.facts li{display:grid;gap:2px}
+.facts strong{font-size:15px;line-height:1.4}
+.facts span{font-size:13.5px;color:var(--quiet);line-height:1.55}
+.stack{margin-top:18px;display:grid;gap:10px}
+.hint{font-size:13px;color:var(--quiet);text-align:center}
+.foot{margin-top:22px;font-size:12.5px;color:var(--faint);text-align:center;line-height:1.65}
+
+/* ---------- quiz ---------- */
+.qtop{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.q-count{font-size:14px;font-weight:700;color:var(--quiet)}
+.q-what{font-size:13px;color:var(--faint)}
+.progress{height:8px;border-radius:99px;background:var(--track);overflow:hidden;margin-bottom:24px}
+#q-bar{height:100%;width:10%;border-radius:99px;background:var(--key);transition:width .25s ease-out}
+.q-title{
+  font-family:Jua,Pretendard,sans-serif;font-weight:400;
+  font-size:23px;line-height:1.38;letter-spacing:-.01em;
+  margin-bottom:8px;text-wrap:balance;
+}
+.q-title strong{font-weight:400;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.q-hint{font-size:13.5px;color:var(--quiet);margin-bottom:16px}
+.options{display:grid;gap:10px;margin-bottom:24px}
+.opt{
+  display:flex;align-items:center;gap:12px;width:100%;min-height:56px;
+  padding:12px 16px;border:0;border-radius:16px;
+  background:var(--card);color:var(--text);text-align:left;
+  font-size:15.5px;font-weight:500;line-height:1.45;
+  transition:transform .12s ease-out,background .15s ease-out,color .15s ease-out;
+}
+.opt:active{transform:scale(.98)}
+.opt .mark{
+  flex:none;width:28px;height:28px;border-radius:50%;
+  display:grid;place-items:center;font-size:14.5px;font-weight:700;
+  background:var(--fill);color:var(--quiet);
+  transition:background .15s ease-out,color .15s ease-out;
+}
+.opt .olabel{flex:1;min-width:0}
+.opt.sel{background:var(--key);color:var(--on-key)}
+.opt.sel .mark{background:var(--on-key);color:var(--key)}
+
+.textwrap{margin-bottom:24px}
+#q-text{
+  display:block;width:100%;min-height:120px;padding:14px 16px;
+  border:0;border-radius:16px;background:var(--card);color:var(--text);
+  font:inherit;font-size:15.5px;line-height:1.55;resize:none;appearance:none;
+}
+#q-text::placeholder{color:var(--faint)}
+.textcount{display:block;text-align:right;font-size:12px;color:var(--faint);margin-top:6px}
+
+.qnav{display:grid;grid-template-columns:auto 1fr;gap:10px}
+.qnav .btn{min-height:52px}
+
+/* ---------- result ---------- */
+.res-head{margin-bottom:16px}
+.res-kicker{font-size:13px;color:var(--quiet);font-weight:600;margin-bottom:10px}
+.type-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:5px 11px;border-radius:99px;min-height:28px;
+  background:var(--fill);color:var(--text);
+  font-size:13px;font-weight:700;line-height:1.3;
+}
+.res-title{
+  font-family:Jua,Pretendard,sans-serif;font-weight:400;
+  font-size:29px;line-height:1.25;letter-spacing:-.01em;
+  margin-bottom:8px;text-wrap:balance;
+}
+.res-lead{font-size:15px;color:var(--quiet);line-height:1.65;display:grid;gap:4px}
+.res-lead p+p{margin-top:2px}
+
+.tdot{flex:none;display:inline-block;width:10px;height:10px;border-radius:50%}
+.tdot.c-a{background:var(--c-a)}
+.tdot.c-b{background:var(--c-b)}
+.tdot.c-c{background:var(--c-c)}
+.tdot.c-d{background:var(--c-d)}
+
+.time-box{
+  background:var(--key);color:var(--on-key);
+  border-radius:20px;padding:18px;margin-bottom:14px;
+}
+.time-label{font-size:12.5px;font-weight:700;opacity:.78;margin-bottom:6px}
+.time-msg{font-size:17px;font-weight:700;line-height:1.5;text-wrap:balance}
+.time-sub{font-size:13.5px;line-height:1.62;margin-top:8px;opacity:.84}
+
+.result-grid{display:grid;gap:14px;margin-bottom:14px}
+.card-h{font-size:13px;font-weight:700;color:var(--quiet);margin-bottom:12px}
+
+.dist-bar{display:flex;gap:3px;height:20px;border-radius:99px;overflow:hidden;background:var(--track);margin-bottom:14px}
+.dist-seg{height:100%;border-radius:99px;min-width:8px}
+.dist-legend{list-style:none;padding:0;display:grid;gap:9px}
+.dl-row{display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.35}
+.dl-name{flex:1;min-width:0;color:var(--quiet)}
+.dl-row.top .dl-name{color:var(--text);font-weight:700}
+.dl-rank{flex:none;font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:99px;background:var(--fill-strong);color:var(--text)}
+.dl-val{flex:none;font-size:13px;font-weight:600;color:var(--quiet)}
+
+.sumlist{display:grid;gap:12px}
+.sumlist > div{display:grid;gap:2px}
+.sumlist dt{font-size:12.5px;font-weight:600;color:var(--quiet)}
+.sumlist dd{font-size:15px;font-weight:600;line-height:1.5}
+
+.rx-list{display:grid;gap:14px;margin-bottom:18px}
+.rx-card{display:grid;gap:16px;align-content:start}
+.rx-head{display:grid;gap:5px}
+.rx-tag{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--quiet)}
+.rx-name{
+  font-family:Jua,Pretendard,sans-serif;font-weight:400;
+  font-size:22px;line-height:1.3;text-wrap:balance;
+}
+.rx-line{font-size:14.5px;color:var(--quiet);line-height:1.62}
+.rx-block h4,.rx-avoid h4{font-size:13px;font-weight:700;color:var(--quiet);margin-bottom:6px}
+.rx-block p{font-size:14.5px;line-height:1.68}
+.steps{list-style:none;padding:0;display:grid;gap:10px}
+.steps li{display:flex;gap:10px;background:var(--fill);border-radius:12px;padding:12px}
+.step-n{
+  flex:none;width:24px;height:24px;border-radius:50%;
+  background:var(--key);color:var(--on-key);
+  display:grid;place-items:center;font-size:13px;font-weight:700;
+}
+.steps strong{display:block;font-size:15px;line-height:1.4;margin-bottom:2px}
+.steps p{font-size:13.5px;color:var(--quiet);line-height:1.62}
+.rx-avoid{background:var(--warn-bg);border-radius:12px;padding:12px 14px}
+.rx-avoid h4{color:var(--warn)}
+.rx-avoid p{font-size:14px;font-weight:600;line-height:1.58}
+
+.other-rx{margin-bottom:18px}
+.acc{display:grid;gap:10px;margin-top:12px}
+.acc-item{background:var(--card);border-radius:16px;overflow:hidden}
+.acc-btn{
+  display:flex;align-items:center;gap:10px;width:100%;min-height:56px;
+  padding:10px 16px;border:0;background:transparent;text-align:left;
+  font-size:15px;font-weight:600;line-height:1.4;
+}
+.acc-btn .acc-name{flex:1;min-width:0}
+.acc-btn svg{flex:none;color:var(--quiet);transition:transform .15s ease-out}
+.acc-item.open .acc-btn svg{transform:rotate(180deg)}
+.acc-body{padding:0 16px 16px;display:grid;gap:14px}
+
+.actions{display:grid;gap:10px}
+.actions-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.actions-row .btn{font-size:14.5px;padding:0 8px}
+.copy-panel{background:var(--card);border-radius:16px;padding:14px;display:grid;gap:10px}
+.copy-hint{font-size:13px;color:var(--quiet);line-height:1.55}
+.copy-box{
+  display:block;width:100%;height:220px;padding:12px 14px;border:0;border-radius:12px;
+  background:var(--fill);color:var(--text);font:inherit;font-size:13.5px;line-height:1.6;
+  resize:none;appearance:none;white-space:pre-wrap;
+  user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;
+}
+.copy-box:focus{outline:2px solid var(--key);outline-offset:2px}
+.copy-panel .btn{min-height:46px;font-size:14.5px}
+.saved-banner{background:var(--fill);color:var(--quiet);font-size:13px;line-height:1.5;padding:10px 14px;border-radius:12px;margin-bottom:14px}
+
+#toast{
+  position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);
+  transform:translate(-50%,16px);opacity:0;pointer-events:none;
+  max-width:calc(100% - 36px);z-index:20;
+  background:var(--key);color:var(--on-key);
+  font-size:14px;font-weight:600;line-height:1.4;text-align:center;
+  padding:11px 18px;border-radius:99px;
+  transition:opacity .18s ease-out,transform .18s ease-out;
+}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- 줄바꿈 ----------
+   긴 문장은 문구에 넣어 둔 줄바꿈(\n) 자리에서 끊어 읽기 좋게 보여 준다.
+   좁은 화면(휴대폰)에서만 pre-line으로 그 줄바꿈을 살리고,
+   넓은 화면에서는 줄바꿈을 공백으로 이어 자연스럽게 흐르게 둔다. */
+@media (max-width:719.98px){
+  .lead,.facts li strong,.facts li span,.foot,.hint,
+  .q-title,.q-hint,.opt .olabel,
+  .saved-banner,.res-lead p,.time-msg,.time-sub,
+  .dl-name,.acc-name,.sumlist dd,
+  .rx-line,.rx-block p,.steps strong,.steps p,.rx-avoid p,
+  .copy-hint{white-space:pre-line}
+}
+
+/* ---------- wide windows ---------- */
+@media (min-width:720px){
+  html[data-wide] .app{padding-left:28px;padding-right:28px}
+  html[data-wide] .result-grid{grid-template-columns:1.15fr .85fr;align-items:start}
+  html[data-wide] .rx-list.two{grid-template-columns:1fr 1fr;align-items:start}
+}
+@media (min-width:860px){
+  html[data-wide] .app{width:min(100%,780px)}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none !important;animation:none !important}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ================= 시작 ================= -->
+  <section id="scr-start" class="screen active" aria-labelledby="start-title">
+    <header class="hero">
+      <p class="meta">메타인지 체크 · 약 3분 · 10문항 · 로그인 없음</p>
+      <h1 id="start-title">수학 공부,<br>어디서 막히고 있나요?</h1>
+      <p class="lead">정답을 맞히는 시험이 아니에요.
+지금 내 수학 공부 상태를 확인하고,
+오늘 당장 바꿀 수 있는 한 가지를 찾아보는
+메타인지 체크예요.</p>
+    </header>
+
+    <div class="card">
+      <ul class="facts">
+        <li>
+          <strong>10문항 · 약 3분</strong>
+          <span>수업·강의 듣는 법부터 오답 관리,
+혼자 공부하는 시간까지</span>
+        </li>
+        <li>
+          <strong>A·B·C·D 4가지 유형</strong>
+          <span>내 유형 분포와 오늘부터 할 3단계 루틴,
+피할 것을 알려줘요</span>
+        </li>
+        <li>
+          <strong>누구나 바로 체크</strong>
+          <span>학원이나 인강을 듣든 혼자 공부하든 괜찮아요.
+내 공부 방식이 어디서 막히는지 가볍게 점검해요.</span>
+        </li>
+        <li>
+          <strong>이 기기에만 저장</strong>
+          <span>답한 내용은 서버로 보내지 않아요.
+결과 요약을 복사해 선생님·멘토에게 보낼 수 있어요</span>
+        </li>
+      </ul>
+    </div>
+
+    <div class="stack">
+      <button id="btn-start" type="button" class="btn key big">진단 시작하기</button>
+      <button id="btn-last" type="button" class="btn big" hidden>최근 결과 보기</button>
+      <p id="last-info" class="hint" hidden></p>
+    </div>
+
+    <p class="foot">이 결과는 점수를 매기려는 것이 아니라,
+공부법을 고치는 실마리를 찾으려는 거예요.</p>
+  </section>
+
+  <!-- ================= 설문 ================= -->
+  <section id="scr-quiz" class="screen" aria-labelledby="q-title">
+    <div class="qtop">
+      <span id="q-count" class="q-count">1 / 10</span>
+      <span class="q-what">수학 공부 메타인지 체크</span>
+    </div>
+    <div class="progress" id="q-bar-wrap" role="progressbar" aria-label="진행률" aria-valuemin="1" aria-valuemax="10" aria-valuenow="1">
+      <div id="q-bar"></div>
+    </div>
+
+    <h2 id="q-title" class="q-title"></h2>
+    <p id="q-hint" class="q-hint"></p>
+
+    <div id="q-options" class="options" role="radiogroup" aria-labelledby="q-title"></div>
+
+    <div id="q-textwrap" class="textwrap" hidden>
+      <textarea id="q-text" maxlength="150" rows="4" placeholder="예: 일차함수 그래프가 헷갈려요 / 시험 볼 때 시간이 항상 부족해요" aria-labelledby="q-title"></textarea>
+      <span id="q-textcount" class="textcount">0 / 150</span>
+    </div>
+
+    <div class="qnav">
+      <button id="q-prev" type="button" class="btn">이전</button>
+      <button id="q-next" type="button" class="btn key">다음</button>
+    </div>
+  </section>
+
+  <!-- ================= 결과 ================= -->
+  <section id="scr-result" class="screen" aria-labelledby="res-title">
+    <div id="saved-banner" class="saved-banner" hidden></div>
+
+    <header id="res-head" class="res-head">
+      <p id="res-kicker" class="res-kicker"></p>
+      <div id="res-chips" class="type-chips"></div>
+      <h2 id="res-title" class="res-title"></h2>
+      <div id="res-lead" class="res-lead"></div>
+    </header>
+
+    <div id="time-box" class="time-box">
+      <p id="time-label" class="time-label"></p>
+      <p id="time-msg" class="time-msg"></p>
+      <p id="time-sub" class="time-sub"></p>
+    </div>
+
+    <div class="result-grid">
+      <section class="card" aria-labelledby="dist-h">
+        <h3 id="dist-h" class="card-h">유형별 분포</h3>
+        <div id="dist-bar" class="dist-bar" aria-hidden="true"></div>
+        <ul id="dist-legend" class="dist-legend"></ul>
+      </section>
+      <section class="card" aria-labelledby="sum-h">
+        <h3 id="sum-h" class="card-h">내가 답한 것</h3>
+        <dl class="sumlist">
+          <div><dt>혼자 공부하는 시간 (수업·학원·인강 제외)</dt><dd id="sum-time"></dd></div>
+          <div><dt>수학에서 가장 바꾸고 싶은 것</dt><dd id="sum-goal"></dd></div>
+          <div id="sum-worry-row"><dt>요즘 고민 한 줄</dt><dd id="sum-worry"></dd></div>
+        </dl>
+      </section>
+    </div>
+
+    <div id="rx-list" class="rx-list"></div>
+
+    <section class="other-rx" aria-labelledby="other-h">
+      <h3 id="other-h" class="card-h">다른 유형 처방전도 펼쳐 보기</h3>
+      <div id="other-acc" class="acc"></div>
+    </section>
+
+    <div class="actions">
+      <button id="btn-copy" type="button" class="btn key big">📋 내 결과 요약 복사하기</button>
+      <div id="copy-panel" class="copy-panel" hidden>
+        <p id="copy-hint" class="copy-hint"></p>
+        <textarea id="copy-text" class="copy-box" readonly aria-label="복사할 결과 요약 글"></textarea>
+        <button id="btn-select-all" type="button" class="btn">요약 글 전체 선택하기</button>
+      </div>
+      <div class="actions-row">
+        <button id="btn-again" type="button" class="btn">🔄 다시 진단하기</button>
+        <button id="btn-last2" type="button" class="btn">💾 최근 내 기록</button>
+      </div>
+    </div>
+
+    <p class="foot">진단은 정답이 아니라 출발점이에요.
+2주만 3단계 루틴을 해 보고 다시 진단해 보세요.</p>
+  </section>
+
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- ================= 로직(순수 함수) ================= -->
+<script id="logic">
+/* ---------- 유형별 처방전 ---------- */
+const MC_TYPES = {
+  A: {
+    code: 'A',
+    name: '개념·기초 구멍형',
+    line: '배웠던 개념이 다음 단원으로 이어지지 못해,\n기초에서 자꾸 멈추는 상태예요.',
+    state: '수업을 들어도 무슨 말인지 모르겠고\n금방 멍해져요. 전에 배운 개념과 기호가\n기억나지 않아 새 단원에서 바로 막히고,\n문제를 봐도 첫 식을 못 세워요.\n공부하려고 앉아도 금방 지쳐서\n10분을 넘기기 어려워요.',
+    why: '개념을 "외울 공식"이 아니라\n"이어지는 이야기"로 잡지 못해서예요.\n기초가 비어 있으면 문제를 풀 때마다\n실패만 쌓이고, 그 경험이 다시\n수학을 멀리하게 만들어요.\n지금 필요한 건 문제 양이 아니라,\n거슬러 올라가 빈 곳을 하나씩 채우는 거예요.',
+    steps: [
+      { t: '되감기 5분', d: '오늘 배울 단원이 필요로 하는 "이전 단원"을\n교과서 목차에서 찾아,\n그 단원의 핵심 예제 1개만 다시 봐요.' },
+      { t: '교과서·개념서 예제 손으로 따라 쓰기 10분', d: '답을 가리고 예제 풀이를 한 줄씩\n손으로 베껴 써요.\n한 줄마다 "왜 이 줄이 나왔지?"를 한 번씩\n중얼거리며 써요.' },
+      { t: '숫자만 바꿔 풀기 5분', d: '방금 베낀 예제의 숫자만 바꿔서\n직접 풀어요. 3문제면 충분해요.' }
+    ],
+    avoid: '두꺼운 유형서부터 사서 포기하기 —\n기초가 비어 있는데 문제 양부터 늘리면\n3일 안에 지쳐요.'
+  },
+  B: {
+    code: 'B',
+    name: '들은 것만 아는 수동·선행 착각형',
+    nameLines: '들은 것만 아는\n수동·선행 착각형',
+    line: '설명을 들으면 다 아는 것 같은데,\n아무것도 없는 백지에서는\n손이 멈추는 상태예요.',
+    state: '학원·인강에서 이미 배운 내용이라\n수업에 집중이 안 되거나,\n들을 땐 이해되는데 혼자 풀면 안 풀려요.\n틀린 문제는 풀이를 눈으로 읽고\n"아, 맞네" 하고 넘기고,\n어려운 문제는 "배웠는데 생각이 안 나요"라며\n넘겨요.\n머릿속으로만 풀고 해설지를 1분 만에 펼쳐요.',
+    why: '"이해했다"와 "혼자 풀 수 있다"는\n서로 다른 능력이에요.\n설명을 따라가는 건 쉬운 일이고,\n빈 백지에서 첫 줄을 떠올리는 게\n진짜 실력이에요.\n해설지를 읽으며 "아, 맞네" 하는 순간\n뇌는 이미 이해했다고 착각해요.',
+    steps: [
+      { t: '수업·강의 끝 한 줄 요약', d: '수업이나 강의가 끝나면\n공책에 한 줄로 적어요.\n"오늘 배운 건 ___이고, ___할 때 쓴다."' },
+      { t: '해설지 덮고 백지 테스트', d: '오늘 배운 예제 하나를 해설지 없이\n백지에 처음부터 끝까지 다시 써요.\n막히는 지점이 진짜 모르는 곳이에요.' },
+      { t: "'왜 이 공식을 썼지?' 질문하기", d: '풀이의 각 줄 옆에 그 줄이 나온 이유를\n한 마디로 적어요.\n설명하지 못하는 줄이 다시 공부할 곳이에요.' }
+    ],
+    avoid: '수업 중 딴짓 · 해설지를 옆에 두고 눈풀이 —\n눈으로 읽은 건 내 것이 되지 않아요.'
+  },
+  C: {
+    code: 'C',
+    name: '오답 방치·실수 반복형',
+    line: '아는 문제도 놓치고,\n틀린 문제에서 배우지 못한 채\n같은 실수를 반복하는 상태예요.',
+    state: '수업은 거의 다 아는데 중요한 걸 가끔 놓치고,\n아는 부분은 푸는데 마지막에서 자주 틀려요.\n틀린 문제는 체크만 해 두고 다시 풀지는 않아요.\n식은 세우는데 계산·부호 실수가 잦고,\n글씨가 뒤죽박죽이라 내가 봐도 헷갈려요.\n시험 후에는 실수한 것만 보고\n"다음엔 잘해야지" 하고 넘겨요.',
+    why: '틀린 문제를 다시 풀지 않으면\n같은 실수가 시험장에서 또 나타나요.\n"단순 실수"라고 이름 붙이는 순간\n그 문제는 공부할 기회를 잃어요.\n실수에도 반드시 패턴이 있고,\n그 패턴은 기록해야만 보여요.',
+    steps: [
+      { t: '내 실수 단골 Top 2 찾기', d: '최근에 틀린 문제 5개를 펼쳐 놓고\n같은 이유로 틀린 것끼리 묶어요.\n가장 자주 나오는 실수 2개에 이름을 붙여요.\n(예: "부호 빼먹기", "분수 계산 실수")' },
+      { t: '3일 뒤 다시 풀기', d: '오답 노트에는 문제 번호만 적어 두고,\n3일 뒤 백지에 다시 풀어요.\n맞히면 두 번 더, 틀리면 그날 다시 정리해요.' },
+      { t: '동그라미·등호 줄 맞춤 규칙', d: '계산할 때 = 기호의 위치를 줄 맞춰 쓰고,\n답을 내기 전에 동그라미로\n"내가 구하는 것"을 확인해요.' }
+    ],
+    avoid: '"단순 실수"로 넘기고\n새 문제집을 계속 추가하기 —\n이미 아는 문제를 정확하게 푸는 게 먼저예요.'
+  },
+  D: {
+    code: 'D',
+    name: '전략·시간 부족형',
+    line: '실력은 따라가는데,\n시간 관리와 문제 전략에서 점수를 잃는 상태예요.',
+    state: '진도는 따라가는데 어려운 문제만 나오면 멈추고,\n끝까지 붙잡고 있다가 지쳐서 놓아요.\n응용·서술형에서 첫 줄을 못 쓰거나,\n푼 문제를 다시 정리할 시간이 없어요.\n풀이는 깔끔한데 시간이 항상 부족하고,\n시험 직전에 몰아서 공부하며,\n왜 점수가 안 올랐는지 감이 잘 안 잡혀요.',
+    why: '한 문제에 쓸 시간을 정해 두지 않으면,\n어려운 한 문제가 시험 전체의 시간을\n잡아먹어요.\n또 공부가 시험 직전 몰아치기로만 이뤄지면,\n맞힐 수 있는 문제를 시간과 습관 때문에\n놓치게 돼요.',
+    steps: [
+      { t: '5분 타이머 + 별표 규칙', d: '문제를 풀기 전에 5분 타이머를 켜요.\n타이머가 울리면 별표(★)를 치고\n다음 문제로 넘어가요.\n별표 문제는 다 푼 뒤에만 다시 봐요.' },
+      { t: '매일 20~30분 쪼개기 루틴', d: '하루에 한 번, 10분씩 2~3번으로 쪼개서\n수학 자리를 만들어요.\n시험 직전에 몰아치지 않게요.' },
+      { t: '서술형 3줄 틀', d: '서술형은 ① 구하는 것 ② 조건과 식 ③ 답 확인\n— 세 줄 틀을 먼저 적고 시작해요.' }
+    ],
+    avoid: '한 문제에 30분 매달리기 · 시험 직전 벼락치기 —\n시간을 나눠 쓰는 연습이 먼저예요.'
+  }
+};
+
+const MC_MARKERS = ['①', '②', '③', '④', '⑤'];
+const MC_LETTERS = ['A', 'B', 'C', 'D'];
+
+/* ---------- 10문항 ---------- */
+const MC_QUESTIONS = [
+  {
+    kind: 'choice',
+    text: '수업이나 강의를 들을 때 나는?',
+    options: [
+      { label: '무슨 말인지 하나도 모르겠고\n금방 멍해진다', type: 'A' },
+      { label: '학원에서 이미 배운 내용이라\n수업에 집중하지 않는다', type: 'B' },
+      { label: '들을 땐 이해가 되는데\n혼자 풀면 안 풀린다', type: 'B' },
+      { label: '거의 다 아는데 가끔 중요한 걸 놓친다', type: 'C' },
+      { label: '진도는 따라가는데\n어려운 문제만 나오면 멈춘다', type: 'D' }
+    ]
+  },
+  {
+    kind: 'choice',
+    text: '문제를 틀렸을 때 나는 보통?',
+    options: [
+      { label: '왜 틀렸는지 몰라서\n그냥 답지 보고 넘어간다', type: 'A' },
+      { label: '풀이 과정을 눈으로 쭉 읽고\n"아, 맞네" 하고 끝낸다', type: 'B' },
+      { label: '체크는 해 두는데\n다시 풀어보지는 않는다', type: 'C' },
+      { label: '푼 문제를 다시 정리할 시간이 없다', type: 'D' }
+    ]
+  },
+  {
+    kind: 'choice',
+    text: '새로운 단원을 배울 때\n가장 힘든 점은?',
+    options: [
+      { label: '전에 배운 개념·기호가 기억 안 난다', type: 'A' },
+      { label: '공식을 외웠는데\n어디에 써야 할지 모르겠다', type: 'B' },
+      { label: '식은 세웠는데 계산·부호 실수가 잦다', type: 'C' },
+      { label: '서술형·응용문제에서 첫 줄을 못 쓰겠다', type: 'D' }
+    ]
+  },
+  {
+    kind: 'choice',
+    text: '평소 수학 공부하는 방식은?',
+    options: [
+      { label: '거의 안 하거나,\n하려고 앉아도 10분 만에 포기한다', type: 'A' },
+      { label: '인강·학원 숙제는 하는데\n내 공부 시간은 없다', type: 'B' },
+      { label: '문제집을 계속 새 걸로 푸는 편이다', type: 'C' },
+      { label: '시험 직전에 몰아서 공부한다', type: 'D' }
+    ]
+  },
+  {
+    kind: 'choice',
+    text: '어려운 문제를 만나면?',
+    options: [
+      { label: '보자마자 "못 풀겠네" 하고 넘긴다', type: 'A' },
+      { label: '"예전에 학원에서 배웠는데\n생각이 안 나요"라며 까먹었다고 넘긴다', type: 'B' },
+      { label: '1분쯤 보다가 바로 해설지를 편다', type: 'B' },
+      { label: '아는 부분은 푸는데\n마지막에서 자주 틀린다', type: 'C' },
+      { label: '끝까지 붙잡고 있다가 지쳐서 멈춘다', type: 'D' }
+    ]
+  },
+  {
+    kind: 'choice',
+    text: '내 풀이 과정을 보면?',
+    options: [
+      { label: '식을 거의 안 쓰고\n암산하거나 빈칸이 많다', type: 'A' },
+      { label: '머릿속으로만 생각하고 답을 적는다', type: 'B' },
+      { label: '식은 쓰는데 글씨가 뒤죽박죽이라\n내가 봐도 헷갈린다', type: 'C' },
+      { label: '풀이는 깔끔한데 시간이 항상 부족하다', type: 'D' }
+    ]
+  },
+  {
+    kind: 'choice',
+    text: '시험이나 평가가 끝난 뒤 나의 모습은?',
+    options: [
+      { label: '점수가 창피해서 시험지를 안 본다', type: 'A' },
+      { label: '실수한 것만 보고\n"다음엔 잘해야지" 한다', type: 'C' },
+      { label: '틀린 문제를 다시 풀어보긴 하는데\n또 틀린다', type: 'B' },
+      { label: '왜 점수가 안 올랐는지 감이 잘 안 잡힌다', type: 'D' }
+    ]
+  },
+  {
+    kind: 'choice',
+    key: 'time',
+    text: "일주일에 수업·학원·인강 시간을 빼고,\n<strong>'스스로'</strong> 수학 공부하는 시간은?",
+    hint: '숙제·인강을 따라가는 시간이 아니라,\n내가 스스로 문제를 붙잡고 있는 시간이에요.',
+    options: [
+      { label: '거의 없음 (0시간)' },
+      { label: '1시간 미만' },
+      { label: '1~3시간' },
+      { label: '3~5시간' },
+      { label: '5시간 이상' }
+    ]
+  },
+  {
+    kind: 'choice',
+    key: 'goal',
+    text: '수학에서 가장 바꾸고 싶은 한 가지는?',
+    hint: '하나만 골라 주세요. 동점일 때 1순위 유형을 정하는 데 쓰여요.',
+    options: [
+      { label: '수업·강의 내용을 이해하는 것', type: 'A' },
+      { label: '혼자서 문제 풀어내는 힘', type: 'B' },
+      { label: '계산·부호 실수 줄이기', type: 'C' },
+      { label: '응용·서술형과 시간 관리', type: 'D' }
+    ]
+  },
+  {
+    kind: 'text',
+    text: '요즘 가장 헷갈리는 단원이나,\n스스로 점검하고 싶은 고민 한 줄',
+    hint: '선택 문항이에요. 비워 두고 건너뛰어도 괜찮아요.'
+  }
+];
+
+const MC_TIME_LOW_MSG = "공부법보다 먼저\n'매일 같은 시간 15분, 타이머 켜고\n혼자 3문제만 풀기'를 2주 고정하세요";
+const MC_TIME_OK_MSG = '지금 확보한 혼자 공부 시간을\n아래 루틴에 바로 배분해 보세요';
+const MC_TIME_LOW_SUB = "지금은 혼자 공부하는 시간이 1시간도 안 돼요.\n2주 동안은 공부법을 바꾸기 전에\n'앉는 시간'부터 만들어요.\n15분이 지나면 더 하고 싶어도\n거기서 멈춰도 괜찮아요.";
+const MC_TIME_OK_SUB = '혼자 공부할 시간은 이미 확보돼 있어요.\n아래 3단계 루틴을 이 시간 안에\n순서대로 넣어 보세요.';
+const MC_STORE_KEY = 'mathCheck.v1.lastResult';
+
+/* ---------- 점수 계산 ---------- */
+/* answers: [q1..q7 보기 index, q8 index, q9 index, q10 문자열] (0-based) */
+function mcCalc(answers) {
+  answers = answers || [];
+  const scores = { A: 0, B: 0, C: 0, D: 0 };
+  for (let i = 0; i < 7; i++) {
+    const q = MC_QUESTIONS[i];
+    const o = q.options[answers[i]];
+    if (o && o.type && Object.prototype.hasOwnProperty.call(scores, o.type)) scores[o.type] += 1;
+  }
+  const total = 7;
+
+  const goalIdx = answers[8] === null || answers[8] === undefined ? -1 : answers[8];
+  const goalOpt = goalIdx >= 0 ? MC_QUESTIONS[8].options[goalIdx] : null;
+  const goalType = goalOpt ? goalOpt.type : null;
+
+  // 동점이면 9번(바꾸고 싶은 것)과 연결되는 유형에 +0.5 가산
+  const eff = {};
+  MC_LETTERS.forEach(function (t) {
+    eff[t] = scores[t] + (t === goalType ? 0.5 : 0);
+  });
+  const order = MC_LETTERS.slice().sort(function (x, y) {
+    if (eff[y] !== eff[x]) return eff[y] - eff[x];
+    if (scores[y] !== scores[x]) return scores[y] - scores[x];
+    return x < y ? -1 : 1;
+  });
+  const tied = order.filter(function (t) { return eff[t] === eff[order[0]]; });
+  const primary = tied[0];
+  const secondary = tied.length > 1 ? tied[1] : null;
+
+  const pct = {};
+  MC_LETTERS.forEach(function (t) { pct[t] = Math.round((scores[t] / total) * 100); });
+
+  const timeIdx = answers[7] === null || answers[7] === undefined ? -1 : answers[7];
+  const timeOpt = timeIdx >= 0 ? MC_QUESTIONS[7].options[timeIdx] : null;
+  const timeLow = timeIdx >= 0 && timeIdx <= 1;
+
+  return {
+    scores: scores,
+    pct: pct,
+    total: total,
+    order: order,
+    tied: tied,
+    primary: primary,
+    secondary: secondary,
+    complex: !!secondary,
+    goalIdx: goalIdx,
+    goalType: goalType,
+    goalLabel: goalOpt ? goalOpt.label : '',
+    goalMarker: goalIdx >= 0 ? MC_MARKERS[goalIdx] : '',
+    timeIdx: timeIdx,
+    timeLabel: timeOpt ? timeOpt.label : '',
+    timeMarker: timeIdx >= 0 ? MC_MARKERS[timeIdx] : '',
+    timeLow: timeLow,
+    timeMsg: timeLow ? MC_TIME_LOW_MSG : MC_TIME_OK_MSG,
+    timeSub: timeLow ? MC_TIME_LOW_SUB : MC_TIME_OK_SUB,
+    worry: typeof answers[9] === 'string' ? answers[9].trim() : ''
+  };
+}
+
+/* ---------- 날짜 표시 ---------- */
+function mcDateStr(iso) {
+  const d = iso ? new Date(iso) : new Date();
+  if (isNaN(d.getTime())) return '';
+  const p = function (n) { return String(n).padStart(2, '0'); };
+  return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+
+/* ---------- 복사용 요약 글 ---------- */
+/* 화면용 줄바꿈(\n)은 복사 글에서는 공백으로 이어 자연스럽게 흐르게 한다 */
+function mcPlain(s) { return String(s == null ? '' : s).replace(/\s*\n\s*/g, ' '); }
+function mcBuildCopyText(res, answers, dateIso) {
+  const L = [];
+  L.push('🧭 수학 공부법 메타인지 진단 결과');
+  const ds = mcDateStr(dateIso);
+  if (ds) L.push('(' + ds + ')');
+  L.push('');
+  L.push('▶ 진단 유형');
+  if (res.complex) {
+    L.push('복합형 — 1순위 ' + res.primary + '형(' + MC_TYPES[res.primary].name + ') / 2순위 ' + res.secondary + '형(' + MC_TYPES[res.secondary].name + ')');
+  } else {
+    L.push(res.primary + '형(' + MC_TYPES[res.primary].name + ')');
+  }
+  L.push('');
+  L.push('▶ 유형 점수 분포');
+  L.push(MC_LETTERS.map(function (t) {
+    return t + ' ' + res.scores[t] + '점(' + res.pct[t] + '%)';
+  }).join(' · '));
+  L.push('');
+  L.push('▶ 혼자 공부하는 시간 (수업·학원·인강 제외)');
+  L.push(res.timeMarker + ' ' + res.timeLabel);
+  L.push('→ ' + mcPlain(res.timeMsg));
+  L.push('');
+  L.push('▶ 수학에서 가장 바꾸고 싶은 것');
+  L.push(res.goalMarker + ' ' + res.goalLabel);
+  if (res.worry) {
+    L.push('');
+    L.push('▶ 요즘 고민');
+    L.push(res.worry);
+  }
+  const rxTypes = res.complex ? [res.primary, res.secondary] : [res.primary];
+  rxTypes.forEach(function (t, i) {
+    const T = MC_TYPES[t];
+    L.push('');
+    L.push('▶ 오늘부터 3단계 루틴 — ' + t + '형' + (res.complex ? (i === 0 ? ' (1순위)' : ' (2순위)') : '') + ' ' + T.name);
+    T.steps.forEach(function (s, k) { L.push((k + 1) + ') ' + mcPlain(s.t)); });
+    L.push('피할 것: ' + mcPlain(T.avoid));
+  });
+  return L.join('\n');
+}
+
+/* ---------- 이 기기 저장 (localStorage, try/catch) ---------- */
+function mcLoadSaved() {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(MC_STORE_KEY);
+    if (!raw) return null;
+    const o = JSON.parse(raw);
+    if (!o || o.v !== 1 || !Array.isArray(o.answers) || o.answers.length !== 10) return null;
+    return o;
+  } catch (e) { return null; }
+}
+function mcSaveResult(record) {
+  try {
+    if (typeof localStorage === 'undefined') return false;
+    localStorage.setItem(MC_STORE_KEY, JSON.stringify(record));
+    return true;
+  } catch (e) { return false; }
+}
+
+const MC = {
+  TYPES: MC_TYPES,
+  QUESTIONS: MC_QUESTIONS,
+  MARKERS: MC_MARKERS,
+  LETTERS: MC_LETTERS,
+  TIME_LOW_MSG: MC_TIME_LOW_MSG,
+  TIME_OK_MSG: MC_TIME_OK_MSG,
+  STORE_KEY: MC_STORE_KEY,
+  calc: mcCalc,
+  buildCopyText: mcBuildCopyText,
+  plain: mcPlain,
+  dateStr: mcDateStr,
+  loadSaved: mcLoadSaved,
+  saveResult: mcSaveResult
+};
+if (typeof window !== 'undefined') window.MC = MC;
+if (typeof module !== 'undefined' && module.exports) module.exports = MC;
+</script>
+
+<!-- ================= 화면 조작 ================= -->
+<script id="ui">
+(function () {
+  'use strict';
+  const $ = function (id) { return document.getElementById(id); };
+  const state = {
+    answers: new Array(10).fill(null),
+    idx: 0,
+    current: null,
+    autoTimer: null,
+    toastTimer: null
+  };
+
+  /* ---------- 공통 ---------- */
+  function show(screenId) {
+    ['scr-start', 'scr-quiz', 'scr-result'].forEach(function (id) {
+      $(id).classList.toggle('active', id === screenId);
+    });
+    window.scrollTo(0, 0);
+  }
+  function toast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2400);
+  }
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = text;
+    return n;
+  }
+
+  /* ---------- 시작 화면 ---------- */
+  function refreshStart() {
+    const rec = MC.loadSaved();
+    const btn = $('btn-last');
+    const info = $('last-info');
+    if (rec) {
+      const res = MC.calc(rec.answers);
+      btn.hidden = false;
+      info.hidden = false;
+      const label = res.complex
+        ? '복합형 (' + res.primary + '형+' + res.secondary + '형)'
+        : res.primary + '형 · ' + MC.TYPES[res.primary].name;
+      info.textContent = '최근 기록 · ' + MC.dateStr(rec.savedAt) + '\n' + label;
+    } else {
+      btn.hidden = true;
+      info.hidden = true;
+    }
+  }
+
+  function startQuiz() {
+    clearTimeout(state.autoTimer);
+    state.answers = new Array(10).fill(null);
+    state.idx = 0;
+    state.current = null;
+    renderQuiz();
+    show('scr-quiz');
+  }
+
+  /* ---------- 설문 ---------- */
+  function renderQuiz() {
+    const i = state.idx;
+    const q = MC.QUESTIONS[i];
+    $('q-count').textContent = (i + 1) + ' / 10';
+    $('q-bar').style.width = (((i + 1) / 10) * 100) + '%';
+    $('q-bar-wrap').setAttribute('aria-valuenow', String(i + 1));
+    $('q-title').innerHTML = q.text;
+    const hintEl = $('q-hint');
+    hintEl.textContent = q.hint || '';
+    hintEl.hidden = !q.hint;
+
+    const isText = q.kind === 'text';
+    const box = $('q-options');
+    box.hidden = isText;
+    $('q-textwrap').hidden = !isText;
+
+    if (!isText) {
+      box.innerHTML = '';
+      q.options.forEach(function (o, oi) {
+        const b = el('button', 'opt');
+        b.type = 'button';
+        b.setAttribute('role', 'radio');
+        const picked = state.answers[i] === oi;
+        b.setAttribute('aria-checked', picked ? 'true' : 'false');
+        if (picked) b.classList.add('sel');
+        const m = el('span', 'mark', MC.MARKERS[oi]);
+        m.setAttribute('aria-hidden', 'true');
+        const t = el('span', 'olabel', o.label);
+        b.appendChild(m);
+        b.appendChild(t);
+        b.addEventListener('click', function () { chooseOption(i, oi); });
+        box.appendChild(b);
+      });
+    } else {
+      const ta = $('q-text');
+      ta.value = typeof state.answers[9] === 'string' ? state.answers[9] : '';
+      updateTextCount();
+    }
+
+    $('q-prev').disabled = i === 0;
+    const nextBtn = $('q-next');
+    if (isText) {
+      nextBtn.textContent = (typeof state.answers[9] === 'string' && state.answers[9].trim()) ? '진단 결과 보기' : '건너뛰고 결과 보기';
+      nextBtn.disabled = false;
+    } else {
+      nextBtn.textContent = '다음';
+      nextBtn.disabled = state.answers[i] === null;
+    }
+  }
+
+  function chooseOption(i, oi) {
+    const same = state.answers[i] === oi;
+    state.answers[i] = oi;
+    const kids = $('q-options').children;
+    for (let k = 0; k < kids.length; k++) {
+      const on = k === oi;
+      kids[k].classList.toggle('sel', on);
+      kids[k].setAttribute('aria-checked', on ? 'true' : 'false');
+    }
+    $('q-next').disabled = false;
+    clearTimeout(state.autoTimer);
+    // 자동 전환 (10번 문항은 선택지가 없으므로 여기까지 오지 않음)
+    state.autoTimer = setTimeout(function () {
+      if (state.idx !== i) return;
+      if (i < 9) {
+        state.idx = i + 1;
+        renderQuiz();
+      }
+    }, same ? 140 : 320);
+  }
+
+  function updateTextCount() {
+    const v = $('q-text').value || '';
+    $('q-textcount').textContent = v.length + ' / 150';
+  }
+
+  function finishQuiz() {
+    clearTimeout(state.autoTimer);
+    const answers = state.answers.map(function (a, i) {
+      if (i === 9) return typeof a === 'string' ? a.trim() : '';
+      return a;
+    });
+    const savedAt = new Date().toISOString();
+    const ok = MC.saveResult({ v: 1, savedAt: savedAt, answers: answers });
+    openResult(answers, savedAt, false, ok);
+  }
+
+  /* ---------- 결과 ---------- */
+  function openResult(answers, savedAt, fromSaved, savedOk) {
+    const res = MC.calc(answers);
+    state.current = { answers: answers.slice(), res: res, savedAt: savedAt, fromSaved: fromSaved };
+    renderResult(res, answers, savedAt, fromSaved, savedOk);
+    show('scr-result');
+  }
+
+  function chip(prefix, t) {
+    const c = el('span', 'chip');
+    const dot = el('i', 'tdot c-' + t.toLowerCase());
+    dot.setAttribute('aria-hidden', 'true');
+    c.appendChild(dot);
+    c.appendChild(document.createTextNode(prefix ? (prefix + ' ' + t + '형') : (t + '형')));
+    return c;
+  }
+
+  function makeBlock(heading, text) {
+    const b = el('div', 'rx-block');
+    b.appendChild(el('h4', null, heading));
+    b.appendChild(el('p', null, text));
+    return b;
+  }
+
+  function fillRxBody(container, t) {
+    const T = MC.TYPES[t];
+    container.appendChild(makeBlock('현재 상태', T.state));
+    container.appendChild(makeBlock('왜 안 오를까', T.why));
+
+    const sb = el('div', 'rx-block');
+    sb.appendChild(el('h4', null, '오늘부터 3단계 루틴'));
+    const ol = el('ol', 'steps');
+    T.steps.forEach(function (s, k) {
+      const li = el('li');
+      const n = el('span', 'step-n', String(k + 1));
+      n.setAttribute('aria-hidden', 'true');
+      const d = el('div');
+      d.appendChild(el('strong', null, s.t));
+      d.appendChild(el('p', null, s.d));
+      li.appendChild(n);
+      li.appendChild(d);
+      ol.appendChild(li);
+    });
+    sb.appendChild(ol);
+    container.appendChild(sb);
+
+    const av = el('div', 'rx-avoid');
+    av.appendChild(el('h4', null, '피할 것'));
+    av.appendChild(el('p', null, T.avoid));
+    container.appendChild(av);
+  }
+
+  function makeRxCard(t, tag) {
+    const T = MC.TYPES[t];
+    const card = el('article', 'card rx-card');
+    const head = el('header', 'rx-head');
+    const tg = el('p', 'rx-tag');
+    const dot = el('i', 'tdot c-' + t.toLowerCase());
+    dot.setAttribute('aria-hidden', 'true');
+    tg.appendChild(dot);
+    tg.appendChild(document.createTextNode(t + '형' + (tag ? ' · ' + tag : '')));
+    head.appendChild(tg);
+    head.appendChild(el('h3', 'rx-name', T.name));
+    head.appendChild(el('p', 'rx-line', T.line));
+    card.appendChild(head);
+    fillRxBody(card, t);
+    return card;
+  }
+
+  function renderResult(res, answers, savedAt, fromSaved, savedOk) {
+    /* 상단 안내 배너 */
+    const banner = $('saved-banner');
+    if (fromSaved) {
+      banner.textContent = "이 기기에 저장된 최근 기록이에요.\n새로 진단하려면 아래 '다시 진단하기'를\n눌러 주세요.";
+      banner.hidden = false;
+    } else if (savedOk) {
+      banner.textContent = "결과를 이 기기에 저장했어요.\n앱을 다시 열어도 '최근 결과 보기'로 볼 수 있어요.";
+      banner.hidden = false;
+    } else {
+      banner.textContent = '이 환경에서는 기록을 저장할 수 없어요.\n아래에서 결과 요약을 복사해 두세요.';
+      banner.hidden = false;
+    }
+
+    /* 헤더 */
+    $('res-kicker').textContent = fromSaved ? ('저장된 진단 결과 · ' + MC.dateStr(savedAt)) : ('진단 결과 · ' + MC.dateStr(savedAt));
+    const chips = $('res-chips');
+    chips.innerHTML = '';
+    const title = $('res-title');
+    const lead = $('res-lead');
+    lead.innerHTML = '';
+    if (res.complex) {
+      chips.appendChild(chip('1순위', res.primary));
+      chips.appendChild(chip('2순위', res.secondary));
+      title.textContent = '복합형';
+      [res.primary, res.secondary].forEach(function (t, k) {
+        const p = el('p', null, (k === 0 ? '1순위 ' : '2순위 ') + t + '형 · ' + MC.TYPES[t].name + ' —\n' + MC.TYPES[t].line);
+        lead.appendChild(p);
+      });
+    } else {
+      chips.appendChild(chip('', res.primary));
+      title.textContent = MC.TYPES[res.primary].name;
+      lead.appendChild(el('p', null, MC.TYPES[res.primary].line));
+    }
+
+    /* 8번 자기주도 시간 보충/배분 처방 (상단 강조 박스) */
+    $('time-label').textContent = '혼자 공부 시간 처방 · ' + res.timeMarker + ' ' + res.timeLabel;
+    $('time-msg').textContent = res.timeMsg;
+    $('time-sub').textContent = res.timeSub;
+
+    /* 유형 분포 막대 그래프 */
+    const bar = $('dist-bar');
+    bar.innerHTML = '';
+    res.order.forEach(function (t) {
+      if (!res.scores[t]) return;
+      const seg = el('span', 'dist-seg');
+      seg.style.width = ((res.scores[t] / res.total) * 100) + '%';
+      seg.style.background = 'var(--c-' + t.toLowerCase() + ')';
+      bar.appendChild(seg);
+    });
+    const legend = $('dist-legend');
+    legend.innerHTML = '';
+    res.order.forEach(function (t) {
+      const li = el('li', 'dl-row');
+      const rank = t === res.primary ? '1순위' : (t === res.secondary ? '2순위' : '');
+      if (rank) li.classList.add('top');
+      const dot = el('i', 'tdot c-' + t.toLowerCase());
+      dot.setAttribute('aria-hidden', 'true');
+      li.appendChild(dot);
+      li.appendChild(el('span', 'dl-name', t + '형 · ' + (MC.TYPES[t].nameLines || MC.TYPES[t].name)));
+      if (rank) li.appendChild(el('span', 'dl-rank', rank));
+      li.appendChild(el('span', 'dl-val', res.scores[t] + '점 · ' + res.pct[t] + '%'));
+      legend.appendChild(li);
+    });
+
+    /* 내가 답한 것 */
+    $('sum-time').textContent = res.timeMarker + ' ' + res.timeLabel;
+    $('sum-goal').textContent = res.goalMarker + ' ' + res.goalLabel;
+    if (res.worry) {
+      $('sum-worry').textContent = '“' + res.worry + '”';
+      $('sum-worry-row').hidden = false;
+    } else {
+      $('sum-worry-row').hidden = true;
+    }
+
+    /* 상세 처방전 카드 */
+    const rxList = $('rx-list');
+    rxList.innerHTML = '';
+    rxList.classList.toggle('two', !!res.complex);
+    rxList.appendChild(makeRxCard(res.primary, res.complex ? '1순위' : null));
+    if (res.complex) rxList.appendChild(makeRxCard(res.secondary, '2순위'));
+
+    /* 다른 유형 처방전 아코디언 */
+    const acc = $('other-acc');
+    acc.innerHTML = '';
+    const others = MC.LETTERS.filter(function (t) { return t !== res.primary && t !== res.secondary; });
+    if (!others.length) {
+      $('other-h').hidden = true;
+    } else {
+      $('other-h').hidden = false;
+      others.forEach(function (t) {
+        const item = el('div', 'acc-item');
+        const btn = el('button', 'acc-btn');
+        btn.type = 'button';
+        btn.setAttribute('aria-expanded', 'false');
+        const dot = el('i', 'tdot c-' + t.toLowerCase());
+        dot.setAttribute('aria-hidden', 'true');
+        btn.appendChild(dot);
+        btn.appendChild(el('span', 'acc-name', t + '형 · ' + MC.TYPES[t].name));
+        btn.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+        const body = el('div', 'acc-body');
+        body.hidden = true;
+        fillRxBody(body, t);
+        btn.addEventListener('click', function () {
+          const open = item.classList.toggle('open');
+          body.hidden = !open;
+          btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+        item.appendChild(btn);
+        item.appendChild(body);
+        acc.appendChild(item);
+      });
+    }
+
+    /* 복사 패널 초기화 */
+    $('copy-panel').hidden = true;
+    $('copy-text').value = '';
+  }
+
+  /* ---------- 복사 ---------- */
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) { /* 아래 대체 방법 시도 */ }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      ta.style.left = '0';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch (e) { return false; }
+  }
+
+  /* 요약 글 패널: 앱 화면에서는 자동 복사가 막힐 수 있어서, 길게 눌러 복사할 수 있는 글을 항상 함께 보여 준다 */
+  function openCopyPanel(text, autoCopied) {
+    $('copy-text').value = text;
+    $('copy-hint').textContent = autoCopied
+      ? "복사됐어요. 카카오톡·문자에 붙여넣어 보세요.\n붙여넣기가 안 되면 아래 글을 길게 눌러\n'전체 선택 → 복사'를 눌러 주세요."
+      : "아래 요약 글을 길게 눌러\n'전체 선택 → 복사'를 누른 뒤,\n카카오톡·문자에 붙여넣어 주세요.";
+    $('copy-panel').hidden = false;
+  }
+
+  /* ---------- 이벤트 연결 ---------- */
+  $('btn-start').addEventListener('click', startQuiz);
+
+  $('btn-last').addEventListener('click', function () {
+    const rec = MC.loadSaved();
+    if (!rec) { toast('저장된 기록이 없어요.'); refreshStart(); return; }
+    openResult(rec.answers, rec.savedAt, true, false);
+  });
+
+  $('q-prev').addEventListener('click', function () {
+    clearTimeout(state.autoTimer);
+    if (state.idx > 0) {
+      state.idx -= 1;
+      renderQuiz();
+    }
+  });
+
+  $('q-next').addEventListener('click', function () {
+    const i = state.idx;
+    const q = MC.QUESTIONS[i];
+    clearTimeout(state.autoTimer);
+    if (q.kind === 'text') {
+      state.answers[9] = $('q-text').value || '';
+      finishQuiz();
+      return;
+    }
+    if (state.answers[i] === null) return;
+    if (i < 9) {
+      state.idx = i + 1;
+      renderQuiz();
+    }
+  });
+
+  $('q-text').addEventListener('input', function () {
+    state.answers[9] = $('q-text').value;
+    updateTextCount();
+    const t = state.answers[9].trim();
+    $('q-next').textContent = t ? '진단 결과 보기' : '건너뛰고 결과 보기';
+  });
+
+  $('btn-copy').addEventListener('click', async function () {
+    const cur = state.current;
+    if (!cur) return;
+    const text = MC.buildCopyText(cur.res, cur.answers, cur.savedAt);
+    const ok = await copyText(text);
+    openCopyPanel(text, ok);
+    if (ok) {
+      toast('결과 요약을 복사했어요. 카톡·문자에 붙여넣어 보세요.');
+    } else {
+      toast("아래 요약 글을 길게 눌러 복사한 뒤 붙여넣어 주세요.");
+      $('copy-panel').scrollIntoView({ block: 'center' });
+    }
+  });
+
+  $('btn-select-all').addEventListener('click', function () {
+    const ta = $('copy-text');
+    ta.focus();
+    ta.select();
+    try { ta.setSelectionRange(0, ta.value.length); } catch (e) {}
+    toast('요약 글을 전체 선택했어요. 길게 눌러 복사를 눌러 주세요.');
+  });
+
+  $('btn-again').addEventListener('click', startQuiz);
+
+  $('btn-last2').addEventListener('click', function () {
+    const rec = MC.loadSaved();
+    if (!rec) { toast('저장된 기록이 없어요.'); return; }
+    openResult(rec.answers, rec.savedAt, true, false);
+    toast('저장된 최근 기록을 열었어요.');
+  });
+
+  /* ---------- 시작 ---------- */
+  refreshStart();
+})();
+</script>
+</body>
+</html>
