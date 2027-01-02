@@ -43,7 +43,7 @@
   --hl-green:#c1dfc0; --hl-purple:#d7cdea; --hl-gray:#d5d0c4;
   --hand:Gaegu, Pretendard, sans-serif;
   --sans:Pretendard, 'Noto Sans KR', system-ui, sans-serif;
-  --row-h:50px; --chk-w:44px; --spine-w:30px;
+  --row-h:38px; --chk-w:44px; --spine-w:30px;
   --head-h:calc(90px + env(safe-area-inset-top));
 }
 @media (prefers-color-scheme: dark){
@@ -188,7 +188,7 @@ main{display:block; min-height:50vh}
 @media (min-width:700px){ .paintbar{gap:6px} .pb{padding:0 8px; min-width:44px} }
 
 /* ───────── 하루 칸 (일간·주간 공용) ───────── */
-.daywrap{max-width:720px; margin:0 auto; padding:10px 10px calc(28px + env(safe-area-inset-bottom)); --row-h:50px; --chk-w:44px; --spine-w:30px}
+.daywrap{max-width:720px; margin:0 auto; padding:10px 10px calc(28px + env(safe-area-inset-bottom)); --row-h:38px; --chk-w:44px; --spine-w:30px}
 .daywrap .daycol{background:var(--paper); border:1px solid var(--rule)}
 
 .daycol{display:flex; flex-direction:column; min-width:0; background:var(--paper)}
@@ -281,7 +281,6 @@ main{display:block; min-height:50vh}
 .slots{
   display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); width:100%; height:100%;
   touch-action:pan-y; user-select:none; -webkit-user-select:none; cursor:crosshair;
-  background-image:linear-gradient(to bottom, transparent calc(50% - .5px), var(--grid-2) calc(50% - .5px), var(--grid-2) calc(50% + .5px), transparent calc(50% + .5px));
 }
 .slot{
   appearance:none; -webkit-appearance:none; border:0; border-left:1px solid var(--grid-2); border-radius:0;
