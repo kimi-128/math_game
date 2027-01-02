@@ -2696,15 +2696,26 @@ body.sheet-open #toast{top:calc(14px + env(safe-area-inset-top)); bottom:auto}
   }, { passive: true });
 
   // 화면 폭이 바뀌면 다시 그림 / 글자 칸 높이 다시 맞춤
+  // (안드로이드/iOS에서 키보드가 올라올 때 높이만 변하는 resize로 입력칸이 날아가지 않게 보호!)
   var rzTimer = null;
+  var lastResizeW = window.innerWidth;
   window.addEventListener('resize', function () {
     if (rzTimer) clearTimeout(rzTimer);
     rzTimer = setTimeout(function () {
       rzTimer = null;
-      if (!S.view) render(true);
-      else {
-        var v = curView();
-        if (v === 'month' || v === 'year' || v === 'memo') autosizeAll();
+      var curW = window.innerWidth;
+      var ae = document.activeElement;
+      var editing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT');
+      if (curW !== lastResizeW && !editing) {
+        lastResizeW = curW;
+        if (!S.view) render(true);
+        else {
+          var v = curView();
+          if (v === 'month' || v === 'year' || v === 'memo') autosizeAll();
+        }
+      } else if (!editing) {
+        var cv = curView();
+        if (cv === 'month' || cv === 'year' || cv === 'memo') autosizeAll();
       }
     }, 180);
   });
