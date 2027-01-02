@@ -26,7 +26,8 @@
 <style>
 /* 2027 PDS 다이어리 v2 — 실제 2027 PDS 종이 다이어리 속지를 화면으로 옮긴 것.
    아이보리 종이 바탕 · 회갈색 잉크 · 3am~2am 시간축 · DO 10분 격자(6칸/시간) · 토요일 파스텔 블루 / 일요일 파스텔 코랄.
-   v2: DO 10분 칸 색칠 팔레트 · PLAN 형광펜 · 월간(MONTHLY PLAN + TASK TRACKER) · 연간(YEARLY PLAN 반기) · 메모(MONTH/DATE 칩 + 격자). */
+   v2: DO 10분 칸 색칠 팔레트 · PLAN 형광펜 · 월간(MONTHLY PLAN + TASK TRACKER) · 연간(YEARLY PLAN 반기) · 메모(MONTH/DATE 칩 + 격자).
+   v2.1: PLAN 줄마다 완료 네모 하나만(줄 색은 PLAN 칸을 누를 때 팔레트 아래 뜨는 '이 줄 색칠' 줄로) · 메모 자동 연동(일간 '이 날의 메모' · 주간 머리 메모 배지 · 월간 날짜 칸 메모 배지 · 미니 달력 표시). */
 
 :root{
   --paper:#f7f4ec; --paper-2:#eeeade; --desk:#e3ded2;
@@ -151,12 +152,26 @@ main{display:block; min-height:50vh}
 @media (min-width:1100px){ body{background:var(--desk)} }
 
 /* ───────── 형광펜 팔레트 바 ───────── */
+.toolwrap{position:sticky; top:var(--head-h); z-index:18; background:var(--paper)}
 .paintbar{
-  position:sticky; top:var(--head-h); z-index:18;
   display:flex; align-items:center; justify-content:center; gap:1px;
   background:var(--paper); border-bottom:1px solid var(--rule);
   padding:3px 6px; min-height:52px;
 }
+/* PLAN 줄을 눌러 적는 동안 팔레트 아래에 나타나는 '이 줄 색칠' 한 줄 (줄마다 동그라미를 두지 않아도 색을 칠할 수 있게) */
+.rowbar{
+  display:flex; align-items:center; justify-content:center; gap:1px;
+  background:var(--paper); border-bottom:1px solid var(--rule); padding:2px 4px; min-height:48px;
+}
+.rb-lab{font-size:11px; font-weight:600; letter-spacing:.02em; color:var(--ink-2); white-space:nowrap; margin-right:3px}
+.rb-dot{appearance:none; border:0; background:none; width:40px; height:44px; padding:0; display:grid; place-items:center; border-radius:9px; flex:0 0 auto}
+.rb-dot:active{background:var(--paper-2)}
+.rb-dot i{width:22px; height:22px; border-radius:50%; background:var(--c); display:block; box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.rb-dot.on{background:var(--paper-2)}
+.rb-dot.on i{box-shadow:0 0 0 2px var(--paper), 0 0 0 4px var(--ink)}
+.rb-clear{appearance:none; border:0; background:none; height:44px; padding:0 8px; border-radius:9px; font-size:12.5px; font-weight:600; color:var(--ink-2); white-space:nowrap; flex:0 0 auto}
+.rb-clear:active{background:var(--paper-2)}
+@media (min-width:700px){ .rb-dot{width:44px} .toolwrap .paintbar{gap:6px} }
 .pb{
   appearance:none; border:0; background:none; height:44px; min-width:40px; padding:0 5px;
   display:inline-flex; align-items:center; justify-content:center; gap:4px;
@@ -178,10 +193,18 @@ main{display:block; min-height:50vh}
 
 .daycol{display:flex; flex-direction:column; min-width:0; background:var(--paper)}
 .dayhead{
+  position:relative;
   display:flex; align-items:baseline; justify-content:center; gap:5px;
   height:36px; padding:8px 6px 0; overflow:hidden; white-space:nowrap;
   border-bottom:1px solid var(--rule); color:var(--ink);
 }
+/* 주간 펼침에서 그 날에 메모가 있으면 날짜 머리에 작게 띄우는 메모 표시 (누르면 그 메모를 연다) */
+.dhm{
+  position:absolute; right:2px; top:50%; transform:translateY(-50%);
+  appearance:none; border:0; background:var(--hl-yellow); color:var(--ink); height:26px; padding:0 6px; border-radius:999px;
+  font-size:10.5px; font-weight:700; letter-spacing:0; white-space:nowrap; display:inline-flex; align-items:center; gap:2px;
+}
+.dhm:active{filter:brightness(.95)}
 .dayhead .dw{font-size:14px; font-weight:600; letter-spacing:.11em}
 .dayhead .sep{font-size:13px; color:var(--ink-3)}
 .dayhead .md{font-size:14px; font-weight:500; letter-spacing:.05em; color:var(--ink-2)}
@@ -227,27 +250,18 @@ main{display:block; min-height:50vh}
 .plan{
   appearance:none; -webkit-appearance:none; border:0; border-radius:3px; background-color:transparent;
   width:100%; height:100%; min-width:0;
-  padding:0 27px 0 4px; font-family:var(--hand); font-size:17px; font-weight:400; line-height:1.1; color:var(--ink);
+  padding:0 6px 0 5px; font-family:var(--hand); font-size:17px; font-weight:400; line-height:1.1; color:var(--ink);
 }
 .plan:focus{outline:none; box-shadow:inset 0 0 0 1.5px var(--focus)}
-.row[data-pc="blue"] .plan{background-color:var(--hl-blue)}
-.row[data-pc="coral"] .plan{background-color:var(--hl-coral)}
-.row[data-pc="yellow"] .plan{background-color:var(--hl-yellow)}
-.row[data-pc="green"] .plan{background-color:var(--hl-green)}
-.row[data-pc="purple"] .plan{background-color:var(--hl-purple)}
-.row[data-pc="gray"] .plan{background-color:var(--hl-gray)}
-.pdot{
-  position:absolute; right:0; top:0; bottom:0; width:27px; appearance:none; border:0; background:none;
-  display:grid; place-items:center; padding:0; border-radius:6px;
-}
-.pdot:active{background:var(--paper-2)}
-.pdot i{width:11px; height:11px; border-radius:50%; border:1.5px solid var(--box); display:block; background:transparent}
-.pdot[data-c="blue"] i{background:var(--hl-blue); border-color:var(--ink-2)}
-.pdot[data-c="coral"] i{background:var(--hl-coral); border-color:var(--ink-2)}
-.pdot[data-c="yellow"] i{background:var(--hl-yellow); border-color:var(--ink-2)}
-.pdot[data-c="green"] i{background:var(--hl-green); border-color:var(--ink-2)}
-.pdot[data-c="purple"] i{background:var(--hl-purple); border-color:var(--ink-2)}
-.pdot[data-c="gray"] i{background:var(--hl-gray); border-color:var(--ink-2)}
+/* 줄 색은 PLAN 칸 전체의 형광펜 바탕과 왼쪽 완료 네모 둘레에 옅게 드러난다 */
+.row[data-pc="blue"]{--pc:var(--hl-blue)}
+.row[data-pc="coral"]{--pc:var(--hl-coral)}
+.row[data-pc="yellow"]{--pc:var(--hl-yellow)}
+.row[data-pc="green"]{--pc:var(--hl-green)}
+.row[data-pc="purple"]{--pc:var(--hl-purple)}
+.row[data-pc="gray"]{--pc:var(--hl-gray)}
+.row[data-pc] .plan{background-color:var(--pc)}
+.row[data-pc] .chk .bx{box-shadow:0 0 0 3px var(--pc)}
 
 .time{
   appearance:none; border:0; border-radius:0; padding:0;
@@ -299,14 +313,27 @@ body[data-brush="erase"] .slots{cursor:cell}
   min-height:112px; padding:4px 12px 12px; font-family:var(--hand); font-size:17px; line-height:1.65; color:var(--ink);
 }
 .see-tx:focus{outline:none; background:var(--focus-bg)}
+
+/* ───────── 이 날의 메모 (일간 SEE 아래 · 메모 탭과 자동 연동) ───────── */
+.daymemos{border-top:1px solid var(--rule); padding:6px 8px 10px; display:flex; flex-direction:column; gap:6px}
+.dm-head{display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:36px}
+.dm-lab{font-size:11px; font-weight:600; letter-spacing:.12em; color:var(--ink-2); padding-left:2px; white-space:nowrap}
+.dm-count{display:inline-block; margin-left:3px; padding:0 5px; border-radius:999px; background:var(--hl-yellow); color:var(--ink); font-size:10.5px; font-weight:700; letter-spacing:0; line-height:1.55; vertical-align:1px}
+.dm-add{appearance:none; border:0; background:none; height:36px; padding:0 6px; border-radius:7px; font-size:12.5px; font-weight:600; color:var(--accent); white-space:nowrap}
+.dm-add:active{background:var(--paper-2)}
+.dm-list{display:flex; flex-direction:column; gap:6px}
+.dm-card{appearance:none; display:block; width:100%; min-width:0; text-align:left; border:1px solid var(--rule); background:var(--paper); border-radius:10px; padding:7px 10px 8px; color:var(--ink)}
+.dm-card:active{background:var(--paper-2)}
+.dm-t{display:flex; align-items:baseline; gap:5px; min-width:0}
+.dm-t .mt{flex:1; min-width:0; font-size:14.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.dm-b{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:12.5px; color:var(--ink-2); line-height:1.45; white-space:pre-wrap; word-break:break-word; margin-top:2px}
+.dm-go{flex:0 0 auto; font-size:11px; font-weight:600; color:var(--ink-3); white-space:nowrap}
 .plan::placeholder,.see-tx::placeholder,.memo::placeholder,.note::placeholder,.m-title::placeholder,.m-body::placeholder,.mp-text::placeholder,.ypm-text::placeholder,.tr-in::placeholder{color:var(--ink-3); opacity:1}
 
 @media (min-width:700px){
   .daywrap{--row-h:36px; --chk-w:34px; --spine-w:28px; padding:16px 16px 34px}
   .daywrap .daycol{box-shadow:0 1px 0 rgba(60,50,30,.05), 0 12px 28px -20px rgba(60,50,30,.4)}
-  .daywrap .plan{font-size:16px; padding-right:22px}
-  .daywrap .pdot{width:22px}
-  .daywrap .pdot i{width:10px; height:10px}
+  .daywrap .plan{font-size:16px; padding-right:6px}
   .daywrap .do .nt{font-size:15px}
   .daywrap .dayhead{height:34px}
 }
@@ -343,9 +370,7 @@ body[data-brush="erase"] .slots{cursor:cell}
 .spread .colhead .hd{font-size:7.5px}
 .spread .bx{width:15px; height:15px}
 .spread .bx::after{left:4px; top:1px; width:4px; height:8px}
-.spread .plan{font-size:15px; padding:0 21px 0 4px}
-.spread .pdot{width:21px}
-.spread .pdot i{width:9px; height:9px}
+.spread .plan{font-size:15px; padding:0 5px 0 4px}
 .spread .time{font-size:12px}
 .spread .time .ap{font-size:8px}
 .spread .do .nt{font-size:13.5px; padding:0 3px 0 4px}
@@ -460,6 +485,16 @@ body[data-brush="erase"] .slots{cursor:cell}
   word-break:break-word;
 }
 .mp-text:focus{outline:none; background:var(--focus-bg)}
+/* 월간 날짜 칸에 그 날 메모가 있으면 뜨는 작은 메모 배지 (누르면 그 메모를 연다) */
+.mp-memos{display:flex; flex-wrap:wrap; gap:2px; padding:2px 2px 0; min-width:0}
+.mp-memo{
+  appearance:none; border:0; background:var(--hl-yellow); color:var(--ink); border-radius:6px; height:22px; max-width:100%; padding:0 4px;
+  display:inline-flex; align-items:center; gap:2px; font-size:10px; font-weight:700; min-width:0; letter-spacing:0;
+}
+.mp-memo:active{filter:brightness(.95)}
+.mp-memo .mm-ic{font-size:9.5px; line-height:1}
+.mp-memo .mm-n{font-variant-numeric:tabular-nums}
+.mp-memo .mm-t{display:none; font-weight:600; font-size:10.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
 @media (max-width:699px){
   .mp-top{padding:0; gap:1px}
   .mp-num{min-width:0; padding:0 2px; font-size:13px; gap:1px}
@@ -474,6 +509,9 @@ body[data-brush="erase"] .slots{cursor:cell}
   .mp-num small{font-size:9.5px}
   .mp-hol{font-size:10px}
   .mp-text{font-size:15px; min-height:74px; padding:3px 5px 5px}
+  .mp-memo{height:24px; font-size:11px; padding:0 6px}
+  .mp-memo .mm-ic{font-size:11px}
+  .mp-memo .mm-t{display:inline}
 }
 
 /* TASK TRACKER */
@@ -674,7 +712,9 @@ body[data-brush="erase"] .slots{cursor:cell}
   background-attachment:local;
 }
 .m-body:focus{outline:none; background-color:var(--focus-bg)}
-.med-foot{font-size:11.5px; color:var(--ink-2); padding:8px 4px 2px}
+.med-foot{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:11.5px; color:var(--ink-2); padding:8px 4px 2px}
+.med-goday{appearance:none; border:1px solid var(--rule); background:none; height:38px; padding:0 10px; border-radius:9px; font-size:12px; font-weight:600; color:var(--ink); white-space:nowrap}
+.med-goday:active{background:var(--paper-2)}
 
 /* ───────── 아래에서 올라오는 시트(10분 칸·메모 · 백업/도움말) ───────── */
 .scrim{position:fixed; inset:0; background:rgba(26,22,16,.42); opacity:0; pointer-events:none; transition:opacity .2s ease; z-index:40}
@@ -825,12 +865,12 @@ body.sheet-open #toast{top:calc(14px + env(safe-area-inset-top)); bottom:auto}
   <div class="saveinfo" id="saveInfo">기록은 누를 때마다 이 다이어리에 자동 저장돼요.</div>
   <ul class="howto">
     <li><b>팔레트</b> 위 막대에서 색을 고르고 DO 10분 칸을 누르거나 문질러 칠해요. 지우개로 지워요.</li>
-    <li><b>PLAN</b> 할 일을 적고 왼쪽 네모로 완료 표시해요. 줄 오른쪽 동그라미를 누르면 고른 색으로 계획 줄이 칠해져요.</li>
+    <li><b>PLAN</b> 할 일을 적고 왼쪽 네모로 완료 표시해요. PLAN 칸을 눌러 적으면 팔레트 아래 '이 줄 색칠' 색 점이 나타나고, 누르면 그 계획 줄이 칠해져요.</li>
     <li><b>DO 메모</b> 시간 숫자를 누르거나 '메모' 모드에서 칸을 누르면 그 시간 메모와 10분 칸 확대 창이 열려요.</li>
     <li><b>SEE · WEEKLY</b> 그날의 돌아보기와 그 주의 목표를 적어요.</li>
     <li><b>월간</b> 날짜 칸에 그 달의 계획을 적고, 아래 TASK TRACKER에서 습관을 매일 체크해요.</li>
     <li><b>연간</b> 상반기·하반기 6개월 칸에 그 달의 큰 계획을 적어요.</li>
-    <li><b>메모</b> MONTH·DATE 칩으로 달을 표시하고 격자에 자유롭게 적어요. 여러 개를 만들고 검색할 수 있어요.</li>
+    <li><b>메모</b> MONTH·DATE 칩으로 달과 날을 표시하면 그 날의 일간(이 날의 메모)·주간·월간에 자동으로 나타나요. 여러 개를 만들고 검색할 수 있어요.</li>
   </ul>
 </section>
 
@@ -1052,6 +1092,25 @@ body.sheet-open #toast{top:calc(14px + env(safe-area-inset-top)); bottom:auto}
     out.sort(function (a, b) { return (b.o.u || b.o.c) - (a.o.u || a.o.c); });
     return out;
   }
+  /* 달·날이 정해진 메모를 '달-날'로 묶는다 → 일간·주간·월간 달력과 자동 연동 */
+  function mdKey(m, d) { return m + '-' + d; }
+  function memoMap() {
+    var map = {}, all = listMemos();
+    for (var i = 0; i < all.length; i++) {
+      var o = all[i].o;
+      if (!o.m || !o.d) continue;
+      var k = mdKey(o.m, o.d);
+      if (!map[k]) map[k] = [];
+      map[k].push(all[i]);
+    }
+    return map;
+  }
+  function memosByDate(date) {
+    var p = date.split('-');
+    var map = memoMap();
+    return map[mdKey(+p[1], +p[2])] || [];
+  }
+  function pad2md(date) { return mdKey(+date.slice(5, 7), +date.slice(8, 10)); }
   function saveMemo(id, o) {
     if (!o.t.trim() && !o.b.trim() && !o.m && !o.d) { removeKey(memoKey(id)); return false; }
     if (!o.c) o.c = Date.now();
@@ -1175,8 +1234,33 @@ body.sheet-open #toast{top:calc(14px + env(safe-area-inset-top)); bottom:auto}
     if (withNote) h += '<button type="button" class="pb modebtn" data-brush="note" aria-pressed="false" aria-label="메모 모드">메모</button>';
     return h;
   }
+  function rowBarHTML() {
+    var h = '<div class="rowbar" id="rowBar" role="group" aria-label="고른 계획 줄 색칠" hidden><span class="rb-lab">이 줄 색칠</span>';
+    for (var k = 0; k < COLOR_KEYS.length; k++) {
+      var c = COLOR_KEYS[k];
+      h += '<button type="button" class="rb-dot" data-rc="' + c + '" aria-pressed="false" aria-label="' + COLORS[c].name + ' 형광펜으로 이 계획 줄 칠하기" style="--c:var(--hl-' + c + ')"><i></i></button>';
+    }
+    h += '<button type="button" class="rb-clear" data-rc="" aria-label="이 계획 줄 색 지우기">지우기</button></div>';
+    return h;
+  }
   function paintBarHTML() {
-    return '<div class="paintbar" role="toolbar" aria-label="형광펜 팔레트">' + brushToolsHTML(true) + '</div>';
+    return '<div class="toolwrap"><div class="paintbar" role="toolbar" aria-label="형광펜 팔레트">' + brushToolsHTML(true) + '</div>' + rowBarHTML() + '</div>';
+  }
+  /* PLAN 칸을 눌러 적을 때 그 줄을 기억해 두고, 팔레트 아래 '이 줄 색칠' 줄을 보여 준다 */
+  var rowFocus = null;
+  var rowBlurT = null;
+  function syncRowBar() {
+    var bar = document.getElementById('rowBar');
+    if (!bar) return;
+    if (!rowFocus) { bar.hidden = true; return; }
+    var p = getPlan(rowFocus.date, rowFocus.i);
+    bar.hidden = false;
+    var dots = bar.querySelectorAll('.rb-dot');
+    for (var i = 0; i < dots.length; i++) {
+      var on = !!p.c && dots[i].getAttribute('data-rc') === p.c;
+      dots[i].classList.toggle('on', on);
+      dots[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
   }
   function syncBrushUI() {
     var els = document.querySelectorAll('.pb[data-brush]');
@@ -1226,12 +1310,33 @@ body.sheet-open #toast{top:calc(14px + env(safe-area-inset-top)); bottom:auto}
     var el = document.querySelector(sel);
     if (el) el.innerHTML = doInnerHTML(getDo(date, i), i);
   }
-  function dayColumnHTML(date) {
+  /* 일간 SEE 아래 '이 날의 메모' — 그 달·날이 표시된 메모를 자동으로 모아 보여 준다 */
+  function dayMemosHTML(date) {
+    var ms = memosByDate(date);
+    var p = date.split('-'), m = +p[1], dd = +p[2];
+    var cards = '';
+    for (var k = 0; k < ms.length; k++) {
+      var o = ms[k].o, id = ms[k].id;
+      var title = o.t.trim() || '(제목 없음)';
+      cards += '<button type="button" class="dm-card" data-openmemo="' + id + '" aria-label="' + esc(title) + ' 메모 열기">'
+        + '<span class="dm-t"><span class="mt">' + esc(title) + '</span><span class="dm-go">메모 ›</span></span>'
+        + (o.b.trim() ? '<span class="dm-b">' + esc(o.b) + '</span>' : '')
+        + '</button>';
+    }
+    return '<section class="daymemos" aria-label="이 날의 메모">'
+      + '<div class="dm-head"><span class="dm-lab">이 날의 메모' + (ms.length ? '<span class="dm-count">' + ms.length + '</span>' : '') + '</span>'
+      + '<button type="button" class="dm-add" data-newmemo="' + date + '">+ 이 날 메모 쓰기</button></div>'
+      + (cards ? '<div class="dm-list">' + cards + '</div>' : '')
+      + '</section>';
+  }
+  function dayColumnHTML(date, opts) {
+    opts = opts || {};
     var dw = dayOfWeek(date);
     var kind = dw === 5 ? 'sat' : dw === 6 ? 'sun' : '';
     var hol = HOLIDAYS[date] || '';
     var p = date.split('-');
     var m = +p[1], dd = +p[2];
+    var ms = memosByDate(date);
     var rows = '';
     for (var i = 0; i < 24; i++) {
       var pl = getPlan(date, i);
@@ -1240,23 +1345,26 @@ body.sheet-open #toast{top:calc(14px + env(safe-area-inset-top)); bottom:auto}
       var ko = hourKo(i);
       rows += '<div class="row' + (tag ? ' hastag' : '') + '" data-i="' + i + '"' + (pl.c ? ' data-pc="' + pl.c + '"' : '') + '>'
         + '<button type="button" class="chk' + (pl.d ? ' on' : '') + '" role="checkbox" aria-checked="' + (pl.d ? 'true' : 'false') + '" aria-label="' + m + '월 ' + dd + '일 ' + ko + ' 계획 완료"><i class="bx"></i></button>'
-        + '<div class="planwrap"><input class="plan" type="text" maxlength="80" value="' + esc(pl.t) + '" aria-label="' + m + '월 ' + dd + '일 ' + ko + ' 계획" autocomplete="off" enterkeyhint="done" spellcheck="false">'
-        + '<button type="button" class="pdot" data-c="' + (pl.c || '') + '" aria-pressed="' + (pl.c ? 'true' : 'false') + '" aria-label="' + m + '월 ' + dd + '일 ' + ko + ' 계획 형광펜 색"><i></i></button></div>'
+        + '<div class="planwrap"><input class="plan" type="text" maxlength="80" value="' + esc(pl.t) + '" aria-label="' + m + '월 ' + dd + '일 ' + ko + ' 계획" autocomplete="off" enterkeyhint="done" spellcheck="false"></div>'
         + '<button type="button" class="time" aria-label="' + m + '월 ' + dd + '일 ' + ko + ' 메모와 10분 칸 열기"><span class="h">' + hourNum(i) + '</span>' + (tag ? '<span class="ap">' + tag + '</span>' : '') + '</button>'
         + '<div class="do">' + doInnerHTML(en, i) + '</div>'
         + '</div>';
     }
+    var dhm = (opts.spread && ms.length)
+      ? '<button type="button" class="dhm" data-openmemo="' + ms[0].id + '" aria-label="' + m + '월 ' + dd + '일 메모 ' + ms.length + '개 열기" title="' + esc(ms[0].o.t.trim() || '메모') + '">메모 ' + ms.length + '</button>'
+      : '';
     return '<article class="daycol" data-date="' + date + '">'
-      + '<header class="dayhead ' + kind + '"><span class="dw">' + DOW_EN[dw] + '</span><span class="sep">·</span><span class="md">' + m + ' / ' + dd + '</span>' + (hol ? '<span class="hol">' + esc(hol) + '</span>' : '') + '</header>'
+      + '<header class="dayhead ' + kind + '"><span class="dw">' + DOW_EN[dw] + '</span><span class="sep">·</span><span class="md">' + m + ' / ' + dd + '</span>' + (hol ? '<span class="hol">' + esc(hol) + '</span>' : '') + dhm + '</header>'
       + '<div class="colhead"><span class="hp">PLAN</span><span class="hd" aria-hidden="true"><span>00</span><span>10</span><span>20</span><span>30</span><span>40</span><span>50</span></span></div>'
       + '<div class="rows">' + rows + '</div>'
       + '<section class="see"><label class="see-lab" for="see_' + date + '">SEE</label>'
       + '<textarea id="see_' + date + '" class="see-tx" rows="2" aria-label="' + m + '월 ' + dd + '일 돌아보기 SEE" placeholder="오늘의 배움·돌아보기">' + esc(getSee(date)) + '</textarea></section>'
+      + (opts.memoList ? dayMemosHTML(date) : '')
       + '</article>';
   }
 
   /* ───────── 미니 달력(주간 WEEKLY 칸) ───────── */
-  function mcDayHTML(d, inMonth, idx) {
+  function mcDayHTML(d, inMonth, idx, mm) {
     var dw = dayOfWeek(d);
     var dayNum = +d.slice(8, 10);
     var hol = HOLIDAYS[d];
@@ -1267,8 +1375,8 @@ body.sheet-open #toast{top:calc(14px + env(safe-area-inset-top)); bottom:auto}
     if (dw === 6) cls.push('sun');
     if (d === TODAY) cls.push('today');
     if (hol) cls.push('hol');
-    if (idx[d]) cls.push('has');
-    var label = (+d.slice(5, 7)) + '월 ' + dayNum + '일 ' + DOW_KO[dw] + '요일' + (hol ? ' ' + hol : '');
+    if (idx[d] || (mm && mm[pad2md(d)])) cls.push('has');
+    var label = (+d.slice(5, 7)) + '월 ' + dayNum + '일 ' + DOW_KO[dw] + '요일' + (hol ? ' ' + hol : '') + ((mm && mm[pad2md(d)]) ? ' · 메모 ' + mm[pad2md(d)].length + '개' : '');
     return '<button type="button" class="' + cls.join(' ') + '" data-jump="' + d + '"' + (off ? ' disabled' : '') + ' aria-label="' + esc(label) + '" title="' + esc(label) + '">' + dayNum + '</button>';
   }
   function miniCalHTML(weekMon) {
@@ -1279,12 +1387,13 @@ body.sheet-open #toast{top:calc(14px + env(safe-area-inset-top)); bottom:auto}
     var lastDay = daysInMonth(y, m);
     var end = addDays(ym + '-' + pad2(lastDay), 6 - dayOfWeek(ym + '-' + pad2(lastDay)));
     var idx = entryIndex();
+    var mm = memoMap();
     var weeks = '';
     for (var ws = start; ws <= end; ws = addDays(ws, 7)) {
       var cells = '';
       for (var k = 0; k < 7; k++) {
         var d = addDays(ws, k);
-        cells += mcDayHTML(d, d.slice(0, 7) === ym, idx);
+        cells += mcDayHTML(d, d.slice(0, 7) === ym, idx, mm);
       }
       weeks += '<div class="mc-week' + (ws === weekMon ? ' cur' : '') + '">' + cells + '</div>';
     }
@@ -1308,11 +1417,11 @@ body.sheet-open #toast{top:calc(14px + env(safe-area-inset-top)); bottom:auto}
     var sp = spreadOf(S.date);
     var html;
     if (sp.n === 1) {
-      html = '<div class="page">' + weeklyColHTML(sp.week) + dayColumnHTML(sp.dates[0]) + '</div>'
-        + '<div class="page">' + dayColumnHTML(sp.dates[1]) + dayColumnHTML(sp.dates[2]) + '</div>';
+      html = '<div class="page">' + weeklyColHTML(sp.week) + dayColumnHTML(sp.dates[0], { spread: true }) + '</div>'
+        + '<div class="page">' + dayColumnHTML(sp.dates[1], { spread: true }) + dayColumnHTML(sp.dates[2], { spread: true }) + '</div>';
     } else {
-      html = '<div class="page">' + dayColumnHTML(sp.dates[0]) + dayColumnHTML(sp.dates[1]) + '</div>'
-        + '<div class="page">' + dayColumnHTML(sp.dates[2]) + dayColumnHTML(sp.dates[3]) + '</div>';
+      html = '<div class="page">' + dayColumnHTML(sp.dates[0], { spread: true }) + dayColumnHTML(sp.dates[1], { spread: true }) + '</div>'
+        + '<div class="page">' + dayColumnHTML(sp.dates[2], { spread: true }) + dayColumnHTML(sp.dates[3], { spread: true }) + '</div>';
     }
     mainEl.innerHTML = paintBarHTML()
       + '<div class="spreadbar"><div class="spreads" role="group" aria-label="주간 펼침 면">'
@@ -1323,7 +1432,7 @@ body.sheet-open #toast{top:calc(14px + env(safe-area-inset-top)); bottom:auto}
   }
 
   /* ───────── 월간: MONTHLY PLAN + TASK TRACKER ───────── */
-  function mpCellHTML(d, out, y, m) {
+  function mpCellHTML(d, out, y, m, mm) {
     var dw = dayOfWeek(d), dayNum = +d.slice(8, 10), hol = HOLIDAYS[d] || '';
     var cls = ['mp-cell'];
     if (out) cls.push('out');
@@ -1332,10 +1441,17 @@ body.sheet-open #toast{top:calc(14px + env(safe-area-inset-top)); bottom:auto}
     if (d === TODAY) cls.push('today');
     if (hol && !out) cls.push('hol');
     var label = (+d.slice(5, 7)) + '월 ' + dayNum + '일 ' + DOW_KO[dw] + '요일';
+    var ms = out ? [] : ((mm && mm[pad2md(d)]) || []);
+    if (ms.length) cls.push('hasm');
     var top = '<div class="mp-top"><button type="button" class="mp-num" data-jump="' + d + '" aria-label="' + esc(label + (hol ? ', ' + hol : '')) + ' · 일간으로 열기">' + dayNum + '<small>' + DOW_KO[dw] + '</small></button>'
       + ((hol && !out) ? '<span class="mp-hol">' + esc(holShort(d)) + '</span>' : '') + '</div>';
+    var mb = '';
+    if (ms.length) {
+      var tt = ms[0].o.t.trim() || '(제목 없음)';
+      mb = '<div class="mp-memos"><button type="button" class="mp-memo" data-openmemo="' + ms[0].id + '" aria-label="' + esc(label + ' 메모 ' + ms.length + '개: ' + tt + ' · 메모 열기') + '" title="' + esc(tt + (ms.length > 1 ? ' 외 ' + (ms.length - 1) + '건' : '')) + '"><span class="mm-ic" aria-hidden="true">📝</span><span class="mm-n">' + ms.length + '</span><span class="mm-t">' + esc(tt) + '</span></button></div>';
+    }
     var body = out ? '' : '<textarea class="mp-text" data-mp="' + d + '" rows="2" aria-label="' + esc(label) + ' 월간 계획" spellcheck="false">' + esc(getMplan(d)) + '</textarea>';
-    return '<div class="' + cls.join(' ') + '" data-date="' + d + '">' + top + body + '</div>';
+    return '<div class="' + cls.join(' ') + '" data-date="' + d + '">' + top + mb + body + '</div>';
   }
   function mcmHTML(y, m) {
     var ym = y + '-' + pad2(m);
@@ -1401,12 +1517,12 @@ body.sheet-open #toast{top:calc(14px + env(safe-area-inset-top)); bottom:auto}
     var start = mondayOf(ym + '-01');
     var last = ym + '-' + pad2(lastDay);
     var end = addDays(last, 6 - dayOfWeek(last));
-    var weeks = '';
+    var weeks = '', mMap = memoMap();
     for (var ws = start; ws <= end; ws = addDays(ws, 7)) {
       var cells = '';
       for (var k = 0; k < 7; k++) {
         var d = addDays(ws, k);
-        cells += mpCellHTML(d, d.slice(0, 7) !== ym, y, m);
+        cells += mpCellHTML(d, d.slice(0, 7) !== ym, y, m, mMap);
       }
       weeks += '<div class="mp-week">' + cells + '</div>';
     }
@@ -1486,6 +1602,7 @@ body.sheet-open #toast{top:calc(14px + env(safe-area-inset-top)); bottom:auto}
 
   /* ───────── 메모: MEMO (목록 + 편집) ───────── */
   var memoS = null;
+  var memoPreset = null; // 일간의 '+ 이 날 메모 쓰기'로 새 메모를 열 때 미리 채워 둘 달·날
 
   function memoListHTML() {
     var all = listMemos();
@@ -1551,17 +1668,26 @@ body.sheet-open #toast{top:calc(14px + env(safe-area-inset-top)); bottom:auto}
       + '<input class="m-title" id="memoTitle" type="text" maxlength="60" value="' + esc(o.t) + '" placeholder="제목" aria-label="메모 제목" autocomplete="off" enterkeyhint="next" spellcheck="false">'
       + '<textarea class="m-body" id="memoBody" placeholder="여기에 메모를 적어 보세요" aria-label="메모 내용" spellcheck="false">' + esc(o.b) + '</textarea>'
       + '</div>'
-      + '<div class="med-foot" id="memoMeta"></div>'
+      + '<div class="med-foot"><span id="memoMeta"></span><button type="button" class="med-goday" id="memoGoDay" hidden></button></div>'
       + '</div>';
   }
   function updateMemoMeta() {
     var meta = document.getElementById('memoMeta');
     if (!meta) return;
     meta.textContent = (memoS && memoS.u) ? ('저장됨 · ' + fmtStamp(memoS.u)) : '내용을 적거나 달을 고르면 자동으로 저장돼요';
+    var go = document.getElementById('memoGoDay');
+    if (go) {
+      var ok = !!(memoS && memoS.m && memoS.d && memoS.d <= daysInMonth(YEAR, memoS.m));
+      go.hidden = !ok;
+      if (ok) go.textContent = memoS.m + '월 ' + memoS.d + '일 일간 보기 →';
+    }
   }
   function renderMemo() {
     if (S.memoId) {
-      var o = readMemo(S.memoId) || { t: '', b: '', m: 0, d: 0, u: 0, c: 0 };
+      var o = readMemo(S.memoId);
+      if (!o && memoPreset) o = { t: '', b: '', m: memoPreset.m, d: memoPreset.d, u: 0, c: 0 };
+      if (!o) o = { t: '', b: '', m: 0, d: 0, u: 0, c: 0 };
+      memoPreset = null;
       memoS = { id: S.memoId, t: o.t, b: o.b, m: o.m, d: o.d, u: o.u, c: o.c };
       mainEl.innerHTML = memoEditorHTML(memoS);
       updateMemoMeta();
@@ -1589,14 +1715,18 @@ body.sheet-open #toast{top:calc(14px + env(safe-area-inset-top)); bottom:auto}
   /* ───────── 렌더 ───────── */
   function render(quiet) {
     flushPending();
+    rowFocus = null;
+    if (rowBlurT) { clearTimeout(rowBlurT); rowBlurT = null; }
     var v = curView();
     if (v === 'day') {
-      mainEl.innerHTML = paintBarHTML() + '<div class="daywrap">' + dayColumnHTML(S.date) + '</div>';
+      mainEl.innerHTML = paintBarHTML() + '<div class="daywrap">' + dayColumnHTML(S.date, { memoList: true }) + '</div>';
       document.body.dataset.view = 'day';
       syncBrushUI();
+      syncRowBar();
     } else if (v === 'spread') {
       renderSpread();
       syncBrushUI();
+      syncRowBar();
     } else if (v === 'month') {
       renderMonth();
     } else if (v === 'year') {
@@ -1799,17 +1929,20 @@ body.sheet-open #toast{top:calc(14px + env(safe-area-inset-top)); bottom:auto}
     chk.classList.toggle('on', !!p.d);
     chk.setAttribute('aria-checked', p.d ? 'true' : 'false');
   }
-  function togglePlanColor(date, i, row, dot) {
-    if (brush.mode === 'note') { toast('팔레트에서 색을 고른 뒤 계획 동그라미를 눌러요'); return; }
+  /* '이 줄 색칠' 줄에서 고른 색으로 지금 적고 있는 PLAN 줄을 칠한다 (같은 색을 다시 누르면 뗌) */
+  function setRowColor(color) {
+    if (!rowFocus) return;
+    var date = rowFocus.date, i = rowFocus.i;
+    var row = mainEl.querySelector('.daycol[data-date="' + date + '"] .row[data-i="' + i + '"]');
+    if (!row) return;
     var p = getPlan(date, i);
-    var nc = brush.mode === 'erase' ? '' : (p.c === brush.color ? '' : brush.color);
-    if (p.c === nc) return;
+    var nc = COLORS[color] ? color : '';
+    if (p.c === nc) nc = '';
     p.c = nc;
     setPlan(date, i, p);
     if (p.c) row.setAttribute('data-pc', p.c); else row.removeAttribute('data-pc');
-    dot.setAttribute('data-c', p.c);
-    dot.setAttribute('aria-pressed', p.c ? 'true' : 'false');
-    toast(p.c ? COLORS[p.c].name + ' 형광펜으로 계획을 칠했어요' : '계획 줄 색을 지웠어요');
+    syncRowBar();
+    toast(p.c ? COLORS[p.c].name + ' 형광펜으로 이 줄을 칠했어요' : '이 줄 색을 지웠어요');
   }
 
   /* ───────── DO 시간 시트 (10분 칸 확대 + 메모) ───────── */
@@ -2276,12 +2409,8 @@ body.sheet-open #toast{top:calc(14px + env(safe-area-inset-top)); bottom:auto}
       if (ccol) { noteActiveDate(ccol.dataset.date); togglePlan(chk); }
       return;
     }
-    var pdot = t.closest('.pdot');
-    if (pdot) {
-      var prow = pdot.closest('.row'), pcol = pdot.closest('.daycol');
-      if (prow && pcol) { noteActiveDate(pcol.dataset.date); togglePlanColor(pcol.dataset.date, +prow.dataset.i, prow, pdot); }
-      return;
-    }
+    var rc = t.closest('.rb-dot, .rb-clear');
+    if (rc && rc.closest('#rowBar')) { setRowColor(rc.getAttribute('data-rc') || ''); return; }
     var timeBtn = t.closest('.time');
     if (timeBtn) {
       var trow = timeBtn.closest('.row'), tcol = timeBtn.closest('.daycol');
@@ -2345,10 +2474,24 @@ body.sheet-open #toast{top:calc(14px + env(safe-area-inset-top)); bottom:auto}
     var trd = t.closest('.tr-del');
     if (trd) { deleteTrackerRow(trd); return; }
 
+    var newForDay = t.closest('[data-newmemo]');
+    if (newForDay) {
+      var nmDate = newForDay.getAttribute('data-newmemo');
+      flushPending();
+      memoPreset = { m: +nmDate.slice(5, 7), d: +nmDate.slice(8, 10) };
+      S.memoId = newMemoId();
+      S.view = 'memo';
+      saveSess();
+      render();
+      setTimeout(function () { var ti = document.getElementById('memoTitle'); if (ti) { try { ti.focus(); } catch (e) {} } }, 80);
+      return;
+    }
     var newm = t.closest('#memoNew');
     if (newm) {
       flushPending();
+      memoPreset = null;
       S.memoId = newMemoId();
+      S.view = 'memo';
       saveSess();
       render();
       setTimeout(function () { var ti = document.getElementById('memoTitle'); if (ti) { try { ti.focus(); } catch (e) {} } }, 80);
@@ -2356,10 +2499,24 @@ body.sheet-open #toast{top:calc(14px + env(safe-area-inset-top)); bottom:auto}
     }
     var openMemo = t.closest('[data-openmemo]');
     if (openMemo) {
-      flushPending();
+      var fromMemo = curView() === 'memo' && memoS;
+      if (fromMemo) flushMemoNow(); else flushPending();
+      memoPreset = null;
+      S.view = 'memo';
       S.memoId = openMemo.getAttribute('data-openmemo');
       saveSess();
       render();
+      return;
+    }
+    if (t.closest('#memoGoDay')) {
+      if (memoS && memoS.m && memoS.d && memoS.d <= daysInMonth(YEAR, memoS.m)) {
+        flushMemoNow();
+        S.date = clampDate(YEAR + '-' + pad2(memoS.m) + '-' + pad2(memoS.d));
+        syncCalMonth();
+        S.view = 'day';
+        saveSess();
+        render();
+      }
       return;
     }
     if (t.closest('#memoBack')) {
@@ -2440,15 +2597,43 @@ body.sheet-open #toast{top:calc(14px + env(safe-area-inset-top)); bottom:auto}
     if (el && el.closest) {
       var dc = el.closest('.daycol');
       if (dc) noteActiveDate(dc.dataset.date);
+      if (el.classList && el.classList.contains('plan')) {
+        var fr = el.closest('.row');
+        if (fr && dc) {
+          if (rowBlurT) { clearTimeout(rowBlurT); rowBlurT = null; }
+          rowFocus = { date: dc.dataset.date, i: +fr.dataset.i };
+          syncRowBar();
+        }
+      }
     }
   });
+  // '이 줄 색칠' 줄의 색 점을 눌러도 적던 PLAN 칸의 초점(키보드)이 풀리지 않게
+  document.addEventListener('mousedown', function (e) {
+    var tg = e.target;
+    if (tg && tg.closest && tg.closest('#rowBar')) e.preventDefault();
+  }, true);
 
   document.addEventListener('focusout', function (e) {
     var el = e.target;
-    if (el && el.classList && (el.classList.contains('plan') || el.classList.contains('see-tx') || el.classList.contains('memo')
-      || el.classList.contains('mp-text') || el.classList.contains('ypm-text') || el.classList.contains('tr-in')
-      || el.classList.contains('m-title') || el.classList.contains('m-body'))) {
-      onFieldBlur(el);
+    if (el && el.classList) {
+      if (el.classList.contains('plan')) {
+        var rt = e.relatedTarget;
+        if (!(rt && rt.closest && rt.closest('#rowBar'))) {
+          if (rowBlurT) clearTimeout(rowBlurT);
+          rowBlurT = setTimeout(function () {
+            rowBlurT = null;
+            var ae = document.activeElement;
+            if (ae && ae.closest && (ae.closest('#rowBar') || (ae.classList && ae.classList.contains('plan')))) return;
+            rowFocus = null;
+            syncRowBar();
+          }, 160);
+        }
+      }
+      if (el.classList.contains('plan') || el.classList.contains('see-tx') || el.classList.contains('memo')
+        || el.classList.contains('mp-text') || el.classList.contains('ypm-text') || el.classList.contains('tr-in')
+        || el.classList.contains('m-title') || el.classList.contains('m-body')) {
+        onFieldBlur(el);
+      }
     }
   });
 
@@ -2494,7 +2679,7 @@ body.sheet-open #toast{top:calc(14px + env(safe-area-inset-top)); bottom:auto}
   mainEl.addEventListener('touchstart', function (e) {
     if (e.touches.length !== 1) { tStart = null; return; }
     var tg = e.target;
-    if (tg && tg.closest && tg.closest('input, textarea, .slots, .tr-scroll, .mfilter, .paintbar, .chip')) { tStart = null; return; }
+    if (tg && tg.closest && tg.closest('input, textarea, .slots, .tr-scroll, .mfilter, .paintbar, .rowbar, .chip')) { tStart = null; return; }
     tStart = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
   }, { passive: true });
   mainEl.addEventListener('touchend', function (e) {
