@@ -313,15 +313,15 @@ body[data-brush="erase"] .slots{cursor:cell}
 }
 .see-tx:focus{outline:none; background:var(--focus-bg)}
 
-/* ───────── 이 날의 메모 (일간 SEE 아래 · 메모 탭과 자동 연동) ───────── */
-.daymemos{border-top:1px solid var(--rule); padding:6px 8px 10px; display:flex; flex-direction:column; gap:6px}
-.dm-head{display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:36px}
+/* ───────── 이 날의 메모 (일간 날짜 머리 바로 아래 · 메모 탭과 자동 연동) ───────── */
+.daymemos{border-bottom:1px solid var(--rule); padding:4px 8px 6px; display:flex; flex-direction:column; gap:4px}
+.dm-head{display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:30px}
 .dm-lab{font-size:11px; font-weight:600; letter-spacing:.12em; color:var(--ink-2); padding-left:2px; white-space:nowrap}
 .dm-count{display:inline-block; margin-left:3px; padding:0 5px; border-radius:999px; background:var(--hl-yellow); color:var(--ink); font-size:10.5px; font-weight:700; letter-spacing:0; line-height:1.55; vertical-align:1px}
-.dm-add{appearance:none; border:0; background:none; height:36px; padding:0 6px; border-radius:7px; font-size:12.5px; font-weight:600; color:var(--accent); white-space:nowrap}
+.dm-add{appearance:none; border:0; background:none; height:30px; padding:0 6px; border-radius:7px; font-size:12.5px; font-weight:600; color:var(--accent); white-space:nowrap}
 .dm-add:active{background:var(--paper-2)}
-.dm-list{display:flex; flex-direction:column; gap:6px}
-.dm-card{appearance:none; display:block; width:100%; min-width:0; text-align:left; border:1px solid var(--rule); background:var(--paper); border-radius:10px; padding:7px 10px 8px; color:var(--ink)}
+.dm-list{display:flex; flex-direction:column; gap:4px}
+.dm-card{appearance:none; display:block; width:100%; min-width:0; text-align:left; border:1px solid var(--rule); background:var(--paper); border-radius:10px; padding:5px 9px 6px; color:var(--ink)}
 .dm-card:active{background:var(--paper-2)}
 .dm-t{display:flex; align-items:baseline; gap:5px; min-width:0}
 .dm-t .mt{flex:1; min-width:0; font-size:14.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
@@ -1354,11 +1354,11 @@ body.sheet-open #toast{top:calc(14px + env(safe-area-inset-top)); bottom:auto}
       : '';
     return '<article class="daycol" data-date="' + date + '">'
       + '<header class="dayhead ' + kind + '"><span class="dw">' + DOW_EN[dw] + '</span><span class="sep">·</span><span class="md">' + m + ' / ' + dd + '</span>' + (hol ? '<span class="hol">' + esc(hol) + '</span>' : '') + dhm + '</header>'
+      + (opts.memoList ? dayMemosHTML(date) : '')
       + '<div class="colhead"><span class="hp">PLAN</span><span class="hd" aria-hidden="true"><span>00</span><span>10</span><span>20</span><span>30</span><span>40</span><span>50</span></span></div>'
       + '<div class="rows">' + rows + '</div>'
       + '<section class="see"><label class="see-lab" for="see_' + date + '">SEE</label>'
       + '<textarea id="see_' + date + '" class="see-tx" rows="2" aria-label="' + m + '월 ' + dd + '일 돌아보기 SEE" placeholder="오늘의 배움·돌아보기">' + esc(getSee(date)) + '</textarea></section>'
-      + (opts.memoList ? dayMemosHTML(date) : '')
       + '</article>';
   }
 
